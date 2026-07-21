@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Local cache
+.brilliant_cache.json
+
+# macOS
+.DS_Store

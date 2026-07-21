@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brilliant Moves Analysis</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; padding: 20px; 
+            background: #1a1a2e; color: #eee;
+        }
+        h1 { color: #ffd700; text-align: center; }
+        .stats { text-align: center; margin-bottom: 20px; color: #aaa; }
+        .container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .games-list { 
+            flex: 1; min-width: 300px; max-width: 400px;
+            max-height: 80vh; overflow-y: auto;
+            background: #16213e; border-radius: 8px; padding: 10px;
+        }
+        .game-card {
+            background: #1f4068; border-radius: 8px; padding: 12px; margin-bottom: 10px;
+            cursor: pointer; transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        .game-card:hover { background: #2a5298; }
+        .game-card.selected { border-left-color: #ffd700; background: #2a5298; }
+        .game-card .header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .game-card .players { font-weight: bold; }
+        .game-card .brilliant-count { 
+            background: #ffd700; color: #000; padding: 2px 8px; 
+            border-radius: 12px; font-weight: bold;
+        }
+        .game-card .meta { font-size: 12px; color: #aaa; }
+        .game-card .moves { 
+            margin-top: 8px; font-size: 13px; 
+            background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px;
+        }
+        .game-card .move-link {
+            display: inline-block; margin: 2px 4px; padding: 2px 6px;
+            background: #ffd700; color: #000; border-radius: 4px;
+            text-decoration: none; font-weight: bold; cursor: pointer;
+        }
+        .game-card .move-link:hover { background: #ffed4a; }
+        
+        .analysis-panel {
+            flex: 2; min-width: 500px;
+            background: #16213e; border-radius: 8px; padding: 20px;
+        }
+        #board-container { width: 100%; max-width: 500px; margin: 0 auto; }
+        #board { width: 100%; }
+        .controls { 
+            display: flex; justify-content: center; gap: 10px; 
+            margin: 15px 0; flex-wrap: wrap;
+        }
+        .controls button {
+            padding: 10px 20px; border: none; border-radius: 6px;
+            background: #1f4068; color: #fff; cursor: pointer;
+            font-size: 16px; transition: background 0.2s;
+        }
+        .controls button:hover { background: #2a5298; }
+        .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .move-info {
+            text-align: center; margin: 15px 0; padding: 15px;
+            background: rgba(255,215,0,0.1); border-radius: 8px;
+        }
+        .move-info .current-move { font-size: 24px; font-weight: bold; color: #fff; }
+        .move-info .current-move.brilliant { color: #ffd700; }
+        .move-info .current-move.brilliant::before { content: '✨ '; }
+        .move-info .current-move.brilliant::after { content: ' ✨'; }
+        .move-info .fen { font-size: 11px; color: #666; word-break: break-all; margin-top: 10px; }
+        
+        /* Evaluation Bar */
+        .eval-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+        .eval-bar {
+            flex: 1;
+            height: 24px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .eval-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #fff 0%, #fff 100%);
+            width: 50%;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+        .eval-bar-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #ffd700;
+        }
+        .eval-bar-black {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: #333;
+            transition: width 0.3s ease;
+        }
+        .eval-value {
+            min-width: 60px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .eval-value.white-winning { background: #fff; color: #000; }
+        .eval-value.black-winning { background: #333; color: #fff; }
+        .eval-value.equal { background: #666; color: #fff; }
+        .eval-value.mate { background: #ffd700; color: #000; }
+        
+        /* NEW: Brilliant moves panel */
+        .brilliant-panel {
+            background: rgba(255,215,0,0.15); border: 2px solid #ffd700;
+            border-radius: 8px; padding: 15px; margin: 15px 0;
+        }
+        .brilliant-panel h3 { 
+            margin: 0 0 10px 0; color: #ffd700; font-size: 16px;
+        }
+        .brilliant-panel .brilliant-list {
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .brilliant-panel .brilliant-move-btn {
+            background: #ffd700; color: #000; border: none;
+            padding: 8px 14px; border-radius: 6px; cursor: pointer;
+            font-weight: bold; font-size: 14px; transition: all 0.2s;
+        }
+        .brilliant-panel .brilliant-move-btn:hover { 
+            background: #ffed4a; transform: scale(1.05); 
+        }
+        .brilliant-panel .brilliant-move-btn.active {
+            outline: 3px solid #fff; transform: scale(1.1);
+        }
+        .brilliant-panel .no-brilliant {
+            color: #888; font-style: italic;
+        }
+        
+        /* NEW: Move list with highlights */
+        .move-list {
+            background: rgba(0,0,0,0.3); border-radius: 8px;
+            padding: 10px; margin: 15px 0; max-height: 150px;
+            overflow-y: auto; font-family: monospace; font-size: 13px;
+            line-height: 1.8;
+        }
+        .move-list .move {
+            display: inline-block; padding: 2px 6px; margin: 1px;
+            border-radius: 4px; cursor: pointer; transition: background 0.2s;
+        }
+        .move-list .move:hover { background: rgba(255,255,255,0.2); }
+        .move-list .move.current { background: #2a5298; }
+        .move-list .move.brilliant { 
+            background: #ffd700; color: #000; font-weight: bold;
+        }
+        .move-list .move.brilliant.current {
+            outline: 2px solid #fff;
+        }
+        .move-list .move-number { color: #888; margin-right: 2px; }
+        
+        .external-links { 
+            display: flex; gap: 10px; justify-content: center; 
+            margin-top: 15px; flex-wrap: wrap;
+        }
+        .external-links a {
+            padding: 8px 16px; border-radius: 6px; text-decoration: none;
+            font-weight: bold; transition: opacity 0.2s;
+        }
+        .external-links a:hover { opacity: 0.8; }
+        .external-links .chesscom { background: #769656; color: white; }
+        .external-links .lichess { background: #b58863; color: white; }
+        
+        .pgn-display {
+            margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3);
+            border-radius: 8px; font-family: monospace; font-size: 12px;
+            max-height: 150px; overflow-y: auto; white-space: pre-wrap;
+        }
+        
+        @media (max-width: 900px) {
+            .container { flex-direction: column; }
+            .games-list { max-width: 100%; max-height: 300px; }
+            .analysis-panel { min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+    <h1>♟️ Brilliant Moves Analysis</h1>
+    <div class="stats">
+        <span id="total-games">0</span> games analyzed | 
+        <span id="brilliant-games">0</span> games with brilliant moves |
+        <span id="total-brilliant">0</span> total brilliant candidates
+    </div>
+    
+    <div class="container">
+        <div class="games-list" id="games-list"></div>
+        
+        <div class="analysis-panel">
+            <div id="board-container">
+                <div id="board"></div>
+            </div>
+            
+            <div class="controls">
+                <button id="btn-start" title="Start">⏮</button>
+                <button id="btn-prev" title="Previous">◀</button>
+                <button id="btn-next" title="Next">▶</button>
+                <button id="btn-end" title="End">⏭</button>
+                <button id="btn-flip" title="Flip Board">🔄</button>
+                <button id="btn-prev-brilliant" title="Previous Brilliant">⏮✨</button>
+                <button id="btn-next-brilliant" title="Next Brilliant">✨⏭</button>
+            </div>
+            
+            <!-- Evaluation Bar -->
+            <div class="eval-container">
+                <span style="color:#fff;font-weight:bold;">⬜</span>
+                <div class="eval-bar">
+                    <div class="eval-bar-fill" id="eval-bar-fill"></div>
+                </div>
+                <span style="color:#333;font-weight:bold;">⬛</span>
+                <div class="eval-value equal" id="eval-value">0.0</div>
+            </div>
+            
+            <div class="move-info">
+                <div class="current-move" id="current-move">Select a game</div>
+                <div id="move-number"></div>
+                <div class="fen" id="current-fen"></div>
+            </div>
+            
+            <!-- NEW: Brilliant moves quick-jump panel -->
+            <div class="brilliant-panel">
+                <h3>✨ Brilliant Moves in This Game</h3>
+                <div class="brilliant-list" id="brilliant-list">
+                    <span class="no-brilliant">Select a game to see brilliant moves</span>
+                </div>
+            </div>
+            
+            <!-- NEW: Full move list with brilliant highlights -->
+            <div class="move-list" id="move-list"></div>
+            
+            <div class="external-links" id="external-links"></div>
+            
+            <div class="pgn-display" id="pgn-display">
+                Select a game from the list to view its PGN and analyze moves.
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script>
+        const GAMES_DATA = [
+  {
+    "key": "2025.12.18|pewdienew|AliAli727|22:16:43 GMT+0000|1-0",
+    "date": "2025.12.18",
+    "white": "pewdienew",
+    "black": "AliAli727",
+    "result": "1-0",
+    "time_control": "300",
+    "brilliant_count": 3,
+    "brilliant_moves": [
+      {
+        "san": "5...a6",
+        "ply": 10,
+        "fen_before": "r2qkb1r/ppp1pppp/2n2n2/1B1p4/3P1Bb1/4PN2/PPP2PPP/RN1QK2R b KQkq - 4 5",
+        "fen_after": "r2qkb1r/1pp1pppp/p1n2n2/1B1p4/3P1Bb1/4PN2/PPP2PPP/RN1QK2R w KQkq - 0 6",
+        "uci": "a7a6",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      },
+      {
+        "san": "7.h3",
+        "ply": 13,
+        "fen_before": "r2qkb1r/2p1pppp/p1p2n2/3p4/3P1Bb1/4PN2/PPP2PPP/RN1QK2R w KQkq - 0 7",
+        "fen_after": "r2qkb1r/2p1pppp/p1p2n2/3p4/3P1Bb1/4PN1P/PPP2PP1/RN1QK2R b KQkq - 0 7",
+        "uci": "h2h3",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      },
+      {
+        "san": "15...Qd7",
+        "ply": 30,
+        "fen_before": "r2qkb1r/2p1pp2/p4np1/2pP4/Q4BP1/7P/PPP5/RN2K2R b KQkq - 2 15",
+        "fen_after": "r3kb1r/2pqpp2/p4np1/2pP4/Q4BP1/7P/PPP5/RN2K2R w KQkq - 3 16",
+        "uci": "d8d7",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      }
+    ],
+    "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2025.12.18\"]\n[Round \"-\"]\n[White \"pewdienew\"]\n[Black \"AliAli727\"]\n[Result \"1-0\"]\n[WhiteElo \"306\"]\n[BlackElo \"282\"]\n[TimeControl \"300\"]\n[EndTime \"22:16:43 GMT+0000\"]\n[Termination \"pewdienew gewinnt durch Schachmatt\"]\n\n1. d4 d5 2. Bf4 Nc6 3. e3 Nf6 4. Nf3 Bg4 5. Bb5 a6 6. Bxc6+ bxc6 7. h3 Bxf3 8.\nQxf3 Nd7 9. e4 dxe4 10. Qxe4 c5 11. d5 g6 12. g4 h5 13. f3 hxg4 14. fxg4 Nf6\n15. Qa4+ Qd7 16. Qxd7+ Kxd7 17. Nc3 c6 18. O-O-O cxd5 19. Nxd5 e6 20. Nxf6+ Ke7\n21. g5 Bg7 22. Rd7+ Kf8 23. Bd6# 1-0",
+    "site": "Chess.com",
+    "game_id": ""
+  },
+  {
+    "key": "2025.12.18|75soni|pewdienew|18:31:10 GMT+0000|0-1",
+    "date": "2025.12.18",
+    "white": "75soni",
+    "black": "pewdienew",
+    "result": "0-1",
+    "time_control": "180",
+    "brilliant_count": 2,
+    "brilliant_moves": [
+      {
+        "san": "14...Be6",
+        "ply": 28,
+        "fen_before": "rn3bnr/pppb1kpp/3p1p2/8/2BB4/2P5/P4PPP/RN2K2R b KQ - 3 14",
+        "fen_after": "rn3bnr/ppp2kpp/3pbp2/8/2BB4/2P5/P4PPP/RN2K2R w KQ - 4 15",
+        "uci": "d7e6",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      },
+      {
+        "san": "21...Rc8",
+        "ply": 42,
+        "fen_before": "r5nr/ppN2kbp/3pb1p1/2p2p2/P2P4/3B4/5PPP/R4RK1 b - - 1 21",
+        "fen_after": "2r3nr/ppN2kbp/3pb1p1/2p2p2/P2P4/3B4/5PPP/R4RK1 w - - 2 22",
+        "uci": "a8c8",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      }
+    ],
+    "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2025.12.18\"]\n[Round \"-\"]\n[White \"75soni\"]\n[Black \"pewdienew\"]\n[Result \"0-1\"]\n[WhiteElo \"324\"]\n[BlackElo \"352\"]\n[TimeControl \"180\"]\n[EndTime \"18:31:10 GMT+0000\"]\n[Termination \"pewdienew gewinnt auf Zeit\"]\n\n1. d4 e5 2. Nf3 exd4 3. e3 dxe3 4. Bxe3 Qe7 5. Ng5 Qb4+ 6. c3 Qxb2 7. Qf3 f6 8.\nQh5+ Kd8 9. Nf7+ Ke7 10. Bc5+ d6 11. Qe2+ Qxe2+ 12. Bxe2 Kxf7 13. Bd4 Bd7 14.\nBc4+ Be6 15. Bd3 Nc6 16. O-O Nxd4 17. cxd4 g6 18. Nc3 Bg7 19. a4 f5 20. Nb5 c5\n21. Nc7 Rc8 22. Nxe6 Kxe6 23. Rfe1+ Kd5 24. a5 Bxd4 25. g4 Bxa1 26. Rxa1 b6 27.\ngxf5 g5 28. axb6 axb6 29. f6 Nxf6 30. Rd1 Kc6 31. Ba6 Rce8 32. Rb1 Ra8 33. Bb5+\nKc7 34. f3 Ra5 35. Kf2 Rha8 36. Ke3 Ra3+ 37. Kd2 Rxf3 38. Be2 Ne4+ 39. Ke1 Rh3\n40. Rd1 Rxh2 41. Bf1 Rf2 42. Be2 Raf8 0-1",
+    "site": "Chess.com",
+    "game_id": ""
+  },
+  {
+    "key": "2025.12.18|hdjdj2287|pewdienew|17:33:40 GMT+0000|0-1",
+    "date": "2025.12.18",
+    "white": "hdjdj2287",
+    "black": "pewdienew",
+    "result": "0-1",
+    "time_control": "300",
+    "brilliant_count": 2,
+    "brilliant_moves": [
+      {
+        "san": "15.O-O",
+        "ply": 29,
+        "fen_before": "r1b1r2k/pp2q1pB/2p1N3/3p4/1n6/8/PPP1QPPP/RN2K2R w KQ - 1 15",
+        "fen_after": "r1b1r2k/pp2q1pB/2p1N3/3p4/1n6/8/PPP1QPPP/RN3RK1 b - - 2 15",
+        "uci": "e1g1",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      },
+      {
+        "san": "16.Bf5",
+        "ply": 31,
+        "fen_before": "r1b1r2k/pp4pB/2p1N3/3p4/1n5q/8/PPP1QPPP/RN3RK1 w - - 3 16",
+        "fen_after": "r1b1r2k/pp4p1/2p1N3/3p1B2/1n5q/8/PPP1QPPP/RN3RK1 b - - 4 16",
+        "uci": "h7f5",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      }
+    ],
+    "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2025.12.18\"]\n[Round \"-\"]\n[White \"hdjdj2287\"]\n[Black \"pewdienew\"]\n[Result \"0-1\"]\n[WhiteElo \"346\"]\n[BlackElo \"368\"]\n[TimeControl \"300\"]\n[EndTime \"17:33:40 GMT+0000\"]\n[Termination \"pewdienew gewinnt auf Zeit\"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bb4+ 5. Bd2 Nf6 6. Bxb4 Nxb4 7. Nxd4 Nxe4\n8. Qe2 d5 9. Bb5+ c6 10. Bd3 f5 11. Bxe4 O-O 12. Bxf5 Re8 13. Ne6 Qe7 14. Bxh7+\nKh8 15. O-O Qh4 16. Bf5 Bxe6 17. Bxe6 Rad8 18. Nc3 Rd6 19. Rae1 Rdxe6 20. Qf3\nRxe1 21. g3 Qh3 22. Qg2 Qe6 23. g4 d4 24. Qh3+ Qh6 25. Qxh6+ gxh6 26. Kg2 Nxc2\n27. Na4 R1e5 28. Rh1 Rg5 29. h4 Re7 30. Kf1 Rxg4 31. f3 Rge4 32. fxe4 Rxe4 33.\nRg1 Re1+ 0-1",
+    "site": "Chess.com",
+    "game_id": ""
+  },
+  {
+    "key": "2025.12.18|pewdienew|AshpreetBhullar|17:53:11 GMT+0000|1-0",
+    "date": "2025.12.18",
+    "white": "pewdienew",
+    "black": "AshpreetBhullar",
+    "result": "1-0",
+    "time_control": "600",
+    "brilliant_count": 1,
+    "brilliant_moves": [
+      {
+        "san": "3...dxe6",
+        "ply": 6,
+        "fen_before": "rnbqkbnr/pppp2pp/4Pp2/8/8/8/PPP1PPPP/RNBQKBNR b KQkq - 0 3",
+        "fen_after": "rnbqkbnr/ppp3pp/4pp2/8/8/8/PPP1PPPP/RNBQKBNR w KQkq - 0 4",
+        "uci": "d7e6",
+        "eval_before": 0.0,
+        "eval_after": 0.0
+      }
+    ],
+    "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2025.12.18\"]\n[Round \"-\"]\n[White \"pewdienew\"]\n[Black \"AshpreetBhullar\"]\n[Result \"1-0\"]\n[WhiteElo \"717\"]\n[BlackElo \"710\"]\n[TimeControl \"600\"]\n[EndTime \"17:53:11 GMT+0000\"]\n[Termination \"pewdienew gewinnt durch Schachmatt\"]\n\n1. d4 e5 2. dxe5 f6 3. e6 dxe6 4. Qxd8+ Kxd8 5. b3 Bd7 6. Bb2 Nc6 7. a3 Na5 8.\nNd2 Bb5 9. O-O-O Ke7 10. e3 Re8 11. Bxb5 c6 12. Bd3 Kd8 13. Nc4 Nxc4 14. Bg6+\nKc8 15. Bxe8 Nxb2 16. Kxb2 Nh6 17. h3 Bc5 18. Nf3 Rxe8 19. Rd2 Kc7 20. Rhd1 Kc8\n21. Nd4 Bxd4+ 22. Rxd4 e5 23. Rd7 Rg8 24. R1d6 Nf5 25. Rd3 Nh4 26. g4 Ng2 27.\nRd1 a6 28. a4 b6 29. b4 b5 30. axb5 axb5 31. Kb3 h6 32. R7d6 Kc7 33. c4 Kb6 34.\nc5+ Kb7 35. Rd7+ Ka6 36. Ra1# 1-0",
+    "site": "Chess.com",
+    "game_id": ""
+  }
+];
+        
+        let board = null;
+        let game = new Chess();
+        let currentGame = null;
+        let moveHistory = [];
+        let currentMoveIndex = -1;
+        let orientation = 'white';
+        let brilliantPlies = new Set();
+        let brilliantEvals = {};  // Map of ply -> {before, after}
+        
+        function initBoard() {
+            board = Chessboard('board', {
+                position: 'start',
+                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            });
+            $(window).resize(() => board.resize());
+        }
+        
+        function renderGamesList() {
+            const container = document.getElementById('games-list');
+            container.innerHTML = '';
+            
+            let totalBrilliant = 0;
+            GAMES_DATA.forEach((g, idx) => {
+                totalBrilliant += g.brilliant_count;
+                
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.dataset.index = idx;
+                
+                const movesHtml = g.brilliant_moves.map((m, mi) => 
+                    `<span class="move-link" data-game="${idx}" data-move="${mi}">${m.san}</span>`
+                ).join(' ');
+                
+                card.innerHTML = `
+                    <div class="header">
+                        <span class="players">${g.white} vs ${g.black}</span>
+                        <span class="brilliant-count">✨ ${g.brilliant_count}</span>
+                    </div>
+                    <div class="meta">${g.date} | ${g.result} | ${g.time_control || '-'}</div>
+                    ${movesHtml ? `<div class="moves">Brilliant: ${movesHtml}</div>` : ''}
+                `;
+                
+                card.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('move-link')) {
+                        selectGame(idx);
+                    }
+                });
+                
+                container.appendChild(card);
+            });
+            
+            document.getElementById('total-games').textContent = GAMES_DATA.length;
+            document.getElementById('brilliant-games').textContent = GAMES_DATA.filter(g => g.brilliant_count > 0).length;
+            document.getElementById('total-brilliant').textContent = totalBrilliant;
+            
+            document.querySelectorAll('.move-link').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const gameIdx = parseInt(e.target.dataset.game);
+                    const moveIdx = parseInt(e.target.dataset.move);
+                    selectGame(gameIdx);
+                    const bm = GAMES_DATA[gameIdx].brilliant_moves[moveIdx];
+                    goToMove(bm.ply);
+                });
+            });
+        }
+        
+        function selectGame(idx) {
+            currentGame = GAMES_DATA[idx];
+            
+            document.querySelectorAll('.game-card').forEach((c, i) => {
+                c.classList.toggle('selected', i === idx);
+            });
+            
+            // Build brilliant plies set and eval map
+            brilliantPlies = new Set(currentGame.brilliant_moves.map(m => m.ply));
+            brilliantEvals = {};
+            currentGame.brilliant_moves.forEach(m => {
+                brilliantEvals[m.ply] = { before: m.eval_before || 0, after: m.eval_after || 0 };
+            });
+            
+            // Parse PGN and build move history
+            game = new Chess();
+            moveHistory = [{fen: game.fen(), san: 'Start'}];
+            
+            if (currentGame.pgn) {
+                game.load_pgn(currentGame.pgn);
+                const moves = game.history({verbose: true});
+                game.reset();
+                
+                moves.forEach(m => {
+                    game.move(m);
+                    moveHistory.push({fen: game.fen(), san: m.san, from: m.from, to: m.to});
+                });
+            }
+            
+            currentMoveIndex = moveHistory.length - 1;
+            updateBoard();
+            updateEvalBar();
+            updateBrilliantPanel();
+            updateMoveList();
+            updatePgnDisplay();
+            updateExternalLinks();
+        }
+        
+        function goToMove(ply) {
+            if (ply >= 0 && ply < moveHistory.length) {
+                currentMoveIndex = ply;
+                updateBoard();
+                updateEvalBar();
+                updateMoveList();
+                updateExternalLinks();
+            }
+        }
+        
+        function goToNextBrilliant() {
+            const sortedPlies = [...brilliantPlies].sort((a,b) => a - b);
+            const next = sortedPlies.find(p => p > currentMoveIndex);
+            if (next !== undefined) goToMove(next);
+        }
+        
+        function goToPrevBrilliant() {
+            const sortedPlies = [...brilliantPlies].sort((a,b) => b - a);
+            const prev = sortedPlies.find(p => p < currentMoveIndex);
+            if (prev !== undefined) goToMove(prev);
+        }
+        
+        function updateEvalBar() {
+            const evalBarFill = document.getElementById('eval-bar-fill');
+            const evalValue = document.getElementById('eval-value');
+            
+            // Get eval for current position
+            let evalScore = 0;
+            
+            // Check if current move is a brilliant move with eval data
+            if (brilliantEvals[currentMoveIndex]) {
+                evalScore = brilliantEvals[currentMoveIndex].after;
+            } else if (brilliantEvals[currentMoveIndex - 1]) {
+                // Use previous brilliant move's "after" as baseline
+                evalScore = brilliantEvals[currentMoveIndex - 1].after;
+            } else {
+                // Find nearest brilliant move for reference
+                const sortedPlies = Object.keys(brilliantEvals).map(Number).sort((a,b) => a - b);
+                const nearestPly = sortedPlies.find(p => p <= currentMoveIndex);
+                if (nearestPly !== undefined) {
+                    evalScore = brilliantEvals[nearestPly].after;
+                }
+            }
+            
+            // Convert eval to bar percentage (clamped between -10 and +10)
+            const clampedEval = Math.max(-10, Math.min(10, evalScore));
+            const percentage = 50 + (clampedEval * 5); // -10 = 0%, 0 = 50%, +10 = 100%
+            
+            evalBarFill.style.width = percentage + '%';
+            
+            // Format eval display
+            let evalText;
+            if (Math.abs(evalScore) >= 100) {
+                evalText = evalScore > 0 ? 'M+' : 'M-';
+                evalValue.className = 'eval-value mate';
+            } else {
+                evalText = (evalScore >= 0 ? '+' : '') + evalScore.toFixed(1);
+                if (evalScore > 0.5) {
+                    evalValue.className = 'eval-value white-winning';
+                } else if (evalScore < -0.5) {
+                    evalValue.className = 'eval-value black-winning';
+                } else {
+                    evalValue.className = 'eval-value equal';
+                }
+            }
+            evalValue.textContent = evalText;
+        }
+        
+        function updateBoard() {
+            if (currentMoveIndex >= 0 && currentMoveIndex < moveHistory.length) {
+                const pos = moveHistory[currentMoveIndex];
+                board.position(pos.fen);
+                
+                const moveNum = Math.floor((currentMoveIndex + 1) / 2);
+                const isWhite = currentMoveIndex % 2 === 1;
+                const moveText = currentMoveIndex === 0 ? 'Starting position' : 
+                    `${moveNum}${isWhite ? '.' : '...'} ${pos.san}`;
+                
+                const moveEl = document.getElementById('current-move');
+                moveEl.textContent = moveText;
+                document.getElementById('move-number').textContent = `Move ${currentMoveIndex} of ${moveHistory.length - 1}`;
+                document.getElementById('current-fen').textContent = pos.fen;
+                
+                // Highlight if brilliant
+                const isBrilliant = brilliantPlies.has(currentMoveIndex);
+                moveEl.classList.toggle('brilliant', isBrilliant);
+            }
+        }
+        
+        function updateBrilliantPanel() {
+            const container = document.getElementById('brilliant-list');
+            if (!currentGame || currentGame.brilliant_moves.length === 0) {
+                container.innerHTML = '<span class="no-brilliant">No brilliant moves in this game</span>';
+                return;
+            }
+            
+            container.innerHTML = currentGame.brilliant_moves.map((m, i) => 
+                `<button class="brilliant-move-btn" data-ply="${m.ply}">${m.san}</button>`
+            ).join('');
+            
+            container.querySelectorAll('.brilliant-move-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    goToMove(parseInt(btn.dataset.ply));
+                });
+            });
+        }
+        
+        function updateMoveList() {
+            const container = document.getElementById('move-list');
+            if (!currentGame || moveHistory.length <= 1) {
+                container.innerHTML = '<span style="color:#888">No moves</span>';
+                return;
+            }
+            
+            let html = '';
+            for (let i = 1; i < moveHistory.length; i++) {
+                const m = moveHistory[i];
+                const isWhite = i % 2 === 1;
+                const moveNum = Math.floor((i + 1) / 2);
+                
+                if (isWhite) {
+                    html += `<span class="move-number">${moveNum}.</span>`;
+                }
+                
+                const isBrilliant = brilliantPlies.has(i);
+                const isCurrent = i === currentMoveIndex;
+                const classes = ['move'];
+                if (isBrilliant) classes.push('brilliant');
+                if (isCurrent) classes.push('current');
+                
+                html += `<span class="${classes.join(' ')}" data-ply="${i}">${m.san}${isBrilliant ? '!!' : ''}</span> `;
+            }
+            
+            container.innerHTML = html;
+            
+            container.querySelectorAll('.move').forEach(el => {
+                el.addEventListener('click', () => {
+                    goToMove(parseInt(el.dataset.ply));
+                });
+            });
+            
+            // Scroll current move into view
+            const currentEl = container.querySelector('.move.current');
+            if (currentEl) currentEl.scrollIntoView({block: 'nearest'});
+        }
+        
+        function updatePgnDisplay() {
+            const container = document.getElementById('pgn-display');
+            if (!currentGame) {
+                container.textContent = 'Select a game to view PGN';
+                return;
+            }
+            container.textContent = currentGame.pgn || 'No PGN available';
+        }
+        
+        function updateExternalLinks() {
+            const container = document.getElementById('external-links');
+            if (!currentGame) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            const currentFen = moveHistory[currentMoveIndex]?.fen || '';
+            const encodedFen = encodeURIComponent(currentFen);
+            
+            let html = '';
+            
+            if (currentGame.game_id) {
+                const ply = currentMoveIndex > 0 ? currentMoveIndex : '';
+                const chesscomUrl = `https://www.chess.com/analysis/game/live/${currentGame.game_id}${ply ? '?tab=analysis&move=' + ply : ''}`;
+                html += `<a href="${chesscomUrl}" target="_blank" class="chesscom">Open in Chess.com</a>`;
+            }
+            
+            html += `<a href="https://lichess.org/analysis/${encodedFen}" target="_blank" class="lichess">Analyze on Lichess</a>`;
+            
+            container.innerHTML = html;
+        }
+        
+        // Controls
+        document.getElementById('btn-start').addEventListener('click', () => goToMove(0));
+        document.getElementById('btn-prev').addEventListener('click', () => goToMove(currentMoveIndex - 1));
+        document.getElementById('btn-next').addEventListener('click', () => goToMove(currentMoveIndex + 1));
+        document.getElementById('btn-end').addEventListener('click', () => goToMove(moveHistory.length - 1));
+        document.getElementById('btn-flip').addEventListener('click', () => {
+            orientation = orientation === 'white' ? 'black' : 'white';
+            board.orientation(orientation);
+        });
+        document.getElementById('btn-prev-brilliant').addEventListener('click', goToPrevBrilliant);
+        document.getElementById('btn-next-brilliant').addEventListener('click', goToNextBrilliant);
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') goToMove(currentMoveIndex - 1);
+            if (e.key === 'ArrowRight') goToMove(currentMoveIndex + 1);
+            if (e.key === 'Home') goToMove(0);
+            if (e.key === 'End') goToMove(moveHistory.length - 1);
+            if (e.key === 'b' || e.key === 'B') goToNextBrilliant();
+            if (e.key === 'v' || e.key === 'V') goToPrevBrilliant();
+        });
+        
+        // Init
+        initBoard();
+        renderGamesList();
+        if (GAMES_DATA.length > 0) selectGame(0);
+    </script>
+</body>
+</html>

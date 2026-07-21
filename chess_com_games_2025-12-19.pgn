@@ -1,0 +1,483 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "phank190710"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "229"]
+[BlackElo "238"]
+[TimeControl "60"]
+[EndTime "10:24:16 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. e4 e5 2. Nf3 Nc6 3. d3 Nf6 4. Be3 Bc5 5. Nc3 Bxe3 6. fxe3 Nb4 7. d4 exd4 8.
+exd4 O-O 9. e5 Ne4 10. Bd3 Nd5 11. Qe2 Nexc3 12. bxc3 Qe7 13. Rb1 Nxc3 14. Qe4
+Nxe4 15. Bxe4 d6 16. Bxb7 Bxb7 17. Rxb7 dxe5 18. dxe5 f6 19. Kf2 fxe5 20. Rg1 e4
+21. Re1 Qh4+ 22. g3 Qxh2+ 23. Ke3 Qxc2 24. Rxc7 Qd3+ 25. Kf2 Qxf3+ 26. Kg1 Qxg3+
+27. Kh1 Qxe1+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "Narenderkumat"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "715"]
+[BlackElo "717"]
+[TimeControl "600"]
+[EndTime "16:18:41 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 e5 2. dxe5 Nc6 3. Bf4 Qe7 4. Nf3 Qb4+ 5. Nc3 Qxf4 6. Nd5 Bb4+ 7. c3 Bxc3+
+8. bxc3 Qc4 9. Nxc7+ Kd8 10. Nxa8 Qxc3+ 11. Nd2 Qxe5 12. e3 d6 13. Bc4 f6 14.
+O-O Nh6 15. Qb3 Ng4 16. g3 Qh5 17. h4 Na5 18. Bf7 Qc5 19. Qd5 Nxe3 20. fxe3
+Qxe3+ 21. Rf2 Qxg3+ 22. Kf1 Bh3+ 23. Ke2 Qg4+ 24. Nf3 Qc4+ 25. Qxc4 Nxc4 26.
+Bxc4 Bg4 27. Rc1 Re8+ 28. Kf1 Bh3+ 29. Kg1 b6 30. Bd5 Re3 31. Nc7 Kd7 32. Ne6
+Bxe6 33. Bxe6+ Rxe6 34. Nd4 Re3 35. Nf5 Re4 36. Nxg7 Rg4+ 37. Rg2 Rxh4 38. Nf5
+Rf4 39. Rf2 Rg4+ 40. Rg2 Rf4 41. Rf2 Rg4+ 42. Kf1 h5 43. Rd1 Ke6 44. Nxd6 h4 45.
+Rh2 f5 46. Nxf5 Kxf5 47. Rd5+ Kf4 48. Rh5 Kg3 49. Kg1 a5 50. a4 Rxa4 51. R5xh4
+Ra1# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "welchavez"]
+[Result "1-0"]
+[WhiteElo "368"]
+[BlackElo "366"]
+[TimeControl "300"]
+[EndTime "16:44:02 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 d5 2. Bf4 e6 3. e3 Bb4+ 4. Nd2 c6 5. Qg4 Nf6 6. Qxg7 Rg8 7. Qh6 Qa5 8. e4
+Qb6 9. c3 Ba5 10. b4 Bxb4 11. Rb1 Qa6 12. Bxa6 Nxa6 13. cxb4 Rxg2 14. Qxf6 Bd7
+15. Bd6 Rg6 16. Qh8+ Rg8 17. Qxg8# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "JoseTejera61"]
+[Result "1-0"]
+[WhiteElo "368"]
+[BlackElo "373"]
+[TimeControl "300"]
+[EndTime "17:11:20 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 Nf6 2. Bf4 d5 3. e3 Nc6 4. c4 e6 5. a3 Be7 6. Nc3 dxc4 7. Nb5 O-O 8. Nxc7
+Rb8 9. Bxc4 e5 10. Bg3 Nh5 11. Qxh5 Qxc7 12. Bd3 exd4 13. Qxh7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "hdjdj2287"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "346"]
+[BlackElo "368"]
+[TimeControl "300"]
+[EndTime "17:33:40 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bb4+ 5. Bd2 Nf6 6. Bxb4 Nxb4 7. Nxd4 Nxe4
+8. Qe2 d5 9. Bb5+ c6 10. Bd3 f5 11. Bxe4 O-O 12. Bxf5 Re8 13. Ne6 Qe7 14. Bxh7+
+Kh8 15. O-O Qh4 16. Bf5 Bxe6 17. Bxe6 Rad8 18. Nc3 Rd6 19. Rae1 Rdxe6 20. Qf3
+Rxe1 21. g3 Qh3 22. Qg2 Qe6 23. g4 d4 24. Qh3+ Qh6 25. Qxh6+ gxh6 26. Kg2 Nxc2
+27. Na4 R1e5 28. Rh1 Rg5 29. h4 Re7 30. Kf1 Rxg4 31. f3 Rge4 32. fxe4 Rxe4 33.
+Rg1 Re1+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "AshpreetBhullar"]
+[Result "1-0"]
+[WhiteElo "717"]
+[BlackElo "710"]
+[TimeControl "600"]
+[EndTime "17:53:11 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 e5 2. dxe5 f6 3. e6 dxe6 4. Qxd8+ Kxd8 5. b3 Bd7 6. Bb2 Nc6 7. a3 Na5 8.
+Nd2 Bb5 9. O-O-O Ke7 10. e3 Re8 11. Bxb5 c6 12. Bd3 Kd8 13. Nc4 Nxc4 14. Bg6+
+Kc8 15. Bxe8 Nxb2 16. Kxb2 Nh6 17. h3 Bc5 18. Nf3 Rxe8 19. Rd2 Kc7 20. Rhd1 Kc8
+21. Nd4 Bxd4+ 22. Rxd4 e5 23. Rd7 Rg8 24. R1d6 Nf5 25. Rd3 Nh4 26. g4 Ng2 27.
+Rd1 a6 28. a4 b6 29. b4 b5 30. axb5 axb5 31. Kb3 h6 32. R7d6 Kc7 33. c4 Kb6 34.
+c5+ Kb7 35. Rd7+ Ka6 36. Ra1# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "PR-Nawre"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "345"]
+[BlackElo "376"]
+[TimeControl "180"]
+[EndTime "17:54:35 GMT+0000"]
+[Termination "pewdienew gewinnt durch Aufgabe"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qf3 Nf6 4. d3 Nd4 5. Ne2 Nxf3+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "Bonobo1337"]
+[Result "1-0"]
+[WhiteElo "368"]
+[BlackElo "361"]
+[TimeControl "180"]
+[EndTime "18:09:56 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 d5 2. Bf4 Nc6 3. e3 e6 4. Nf3 Bb4+ 5. Nbd2 Bd6 6. Bxd6 Qxd6 7. c4 dxc4 8.
+Nxc4 Qb4+ 9. Nfd2 Bd7 10. a3 Qb5 11. Bd3 O-O-O 12. O-O Nf6 13. Nd6+ cxd6 14.
+Bxb5 Ne4 15. Nxe4 d5 16. Nc5 a6 17. Bd3 Be8 18. Qb3 Na5 19. Qb6 Nc4 20. Qxb7#
+1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "75soni"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "324"]
+[BlackElo "352"]
+[TimeControl "180"]
+[EndTime "18:31:10 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. d4 e5 2. Nf3 exd4 3. e3 dxe3 4. Bxe3 Qe7 5. Ng5 Qb4+ 6. c3 Qxb2 7. Qf3 f6 8.
+Qh5+ Kd8 9. Nf7+ Ke7 10. Bc5+ d6 11. Qe2+ Qxe2+ 12. Bxe2 Kxf7 13. Bd4 Bd7 14.
+Bc4+ Be6 15. Bd3 Nc6 16. O-O Nxd4 17. cxd4 g6 18. Nc3 Bg7 19. a4 f5 20. Nb5 c5
+21. Nc7 Rc8 22. Nxe6 Kxe6 23. Rfe1+ Kd5 24. a5 Bxd4 25. g4 Bxa1 26. Rxa1 b6 27.
+gxf5 g5 28. axb6 axb6 29. f6 Nxf6 30. Rd1 Kc6 31. Ba6 Rce8 32. Rb1 Ra8 33. Bb5+
+Kc7 34. f3 Ra5 35. Kf2 Rha8 36. Ke3 Ra3+ 37. Kd2 Rxf3 38. Be2 Ne4+ 39. Ke1 Rh3
+40. Rd1 Rxh2 41. Bf1 Rf2 42. Be2 Raf8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "user_199447057"]
+[Result "1-0"]
+[WhiteElo "321"]
+[BlackElo "325"]
+[TimeControl "180"]
+[EndTime "18:59:32 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 Nc6 2. Bf4 d5 3. e3 Nf6 4. Nf3 Bg4 5. Bb5 e6 6. h3 Bf5 7. g4 Be4 8. Nc3
+Bb4 9. Qd2 O-O 10. a3 Ba5 11. b4 Bb6 12. Ng5 Bxh1 13. O-O-O a6 14. Bxc6 bxc6 15.
+Rxh1 c5 16. Qd3 cxb4 17. axb4 a5 18. b5 c5 19. bxc6 Rc8 20. Be5 Ne4 21. Ncxe4
+Rxc6 22. Nf6+ gxf6 23. Qxh7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "Lekyam99"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "302"]
+[BlackElo "321"]
+[TimeControl "180"]
+[EndTime "19:11:09 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3 Bc5 5. d3 d6 6. Ng5 d5 7. exd5 Nd4 8. Nxf7
+Kxf7 9. d6+ Be6 10. Bxe6+ Nxe6 11. Qf3 Qxd6 12. Bg5 Nxg5 13. Qxb7 Ng4 14. O-O-O
+Nxf2 15. Rhf1 Be3+ 16. Kb1 Rhb8 17. Nb5 Qd7 18. Qa6 Qxb5 19. Qa3 Bc5 20. b4 Bxb4
+21. Qb3+ Ke7 22. Rxf2 Bc5 23. Qxb5 Rxb5+ 24. Ka1 Bxf2 25. Rc1 Rab8 26. h4 Be3
+27. hxg5 Bxc1 28. a4 Rb1+ 29. Ka2 R8b2+ 30. Ka3 Ra2+ 31. Kxa2 Rb2+ 32. Ka3 Rxc2+
+0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "WeiWuxian47"]
+[Result "1-0"]
+[WhiteElo "305"]
+[BlackElo "285"]
+[TimeControl "180"]
+[EndTime "20:02:16 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 d5 2. Bf4 Nc6 3. e3 e5 4. dxe5 f6 5. exf6 Nxf6 6. Nc3 Ng4 7. Nb5 a6 8.
+Nxc7+ Kd7 9. Nxa8 Bb4+ 10. c3 Ba5 11. b4 Bc7 12. Bxc7 Qf6 13. Qxg4+ Qe6 14.
+Qxg7+ Ke8 15. Qxh8+ Kd7 16. Qxh7+ Ke8 17. Qh5+ Kd7 18. Bd3 a5 19. Bf5 axb4 20.
+Bxe6+ Kxe6 21. Qg4+ Ke7 22. Qxc8 Kf6 23. Qxb7 Ne5 24. Qxd5 Ng6 25. Qe5+ Kf7 26.
+Qf5+ Kg7 27. Be5+ Nxe5 28. Qxe5+ Kg6 29. Nc7 Kf7 30. Qd5+ Ke7 31. Qc5+ Kd8 32.
+Ne6+ Kd7 33. Nf8+ Ke8 34. Ng6 Kf7 35. Ne5+ Ke6 36. f4 Kf5 37. Qxb4 Kf6 38. Qe4
+Ke6 39. Qg6+ Kd5 40. Qd3+ Ke6 41. Nh3 Kf6 42. Ng5 Ke7 43. Qa6 Kf8 44. Qe6 Kg7
+45. Rd1 Kf8 46. Qd7 Kg8 47. Qc7 Kf8 48. Rd8# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "Cjdxyz"]
+[Result "1-0"]
+[WhiteElo "305"]
+[BlackElo "289"]
+[TimeControl "180"]
+[EndTime "20:13:09 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. d4 d6 2. Bf4 e6 3. e4 e5 4. dxe5 Nc6 5. exd6 Nf6 6. e5 Nh5 7. Qxh5 Nd4 8. Nf3
+Nxc2+ 9. Kd1 Nxa1 10. Nd4 c5 11. e6 g6 12. Qxc5 Bxe6 13. Qe5 Qb6 14. Bb5+ Kd8
+15. Qf6+ Kc8 16. Nxe6 fxe6 17. Qxe6+ Kb8 18. d7+ 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "Azaan_2k8"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "298"]
+[BlackElo "298"]
+[TimeControl "180"]
+[EndTime "20:26:24 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 e5 2. c3 e4 3. f3 d5 4. fxe4 dxe4 5. g3 Bg4 6. Bg2 Nf6 7. Nd2 e3 8. Ne4
+Qd5 9. Bxe3 Nxe4 10. Bxe4 Qxe4 11. Qd2 Qxh1 12. d5 Qxh2 13. d6 Bxd6 14. Rd1
+Qxg3+ 15. Bf2 Qg2 16. Bc5 O-O 17. Bxd6 Qxg1# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "ehab27l"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "268"]
+[BlackElo "305"]
+[TimeControl "180"]
+[EndTime "20:32:41 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. e4 e5 2. d4 Nc6 3. d5 Nb4 4. Na3 Bc5 5. Bc4 Nf6 6. d6 Bxd6 7. Bxf7+ Kxf7 8.
+Bd2 Nxe4 9. Bxb4 Qf6 10. Nh3 Bxb4+ 11. c3 Nxc3 12. bxc3 Bxc3+ 13. Ke2 Qa6+ 14.
+Qd3 Qxa3 15. Qc4+ Kf6 16. Rhc1 Bxa1 17. Rxa1 Qb2+ 18. Ke3 Qxa1 19. Qxc7 Qd4+ 20.
+Ke2 d6 21. Qc2 Bg4+ 22. f3 Bxh3 23. gxh3 e4 24. fxe4 d5 25. Kf3 dxe4+ 26. Qxe4
+Rhe8 27. Qxd4+ Re5 28. Qd6+ Kf5 29. Qd7+ Kf6 30. Qxb7 Rae8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "Alicradi"]
+[Result "1-0"]
+[WhiteElo "305"]
+[BlackElo "263"]
+[TimeControl "180"]
+[EndTime "20:40:17 GMT+0000"]
+[Termination "pewdienew hat gewonnen - die Partie wurde verlassen"]
+
+1. d4 e5 2. dxe5 Bb4+ 3. Bd2 Qh4 4. Nf3 Bxd2+ 5. Qxd2 Qe4 6. g3 Qa4 7. Nc3 Qa6
+8. e3 Qb6 9. b3 Qc5 10. Nd5 Qa3 11. Nxc7+ Ke7 12. Nxa8 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "lizzouuuuu"]
+[Result "1-0"]
+[WhiteElo "313"]
+[BlackElo "303"]
+[TimeControl "180"]
+[EndTime "20:46:11 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 Nc6 2. Bf4 d5 3. e3 e6 4. Nf3 Bb4+ 5. Nbd2 Bxd2+ 6. Qxd2 Nf6 7. Bd3 Qe7 8.
+O-O-O Nb4 9. Kb1 Nxd3 10. Qxd3 Ne4 11. Qe2 Bd7 12. h4 Bc6 13. Ng5 O-O 14. Nxe4
+dxe4 15. Bg5 Qe8 16. Rh3 Bd7 17. Rg3 e5 18. d5 Bb5 19. Qg4 Bd7 20. Qxe4 Qc8 21.
+Bh6 Bf5 22. Rxg7+ Kh8 23. Qxe5 Be6 24. Rxf7+ Kg8 25. Rg7+ Kh8 26. Qg5 Bd7 27.
+Rg8+ Rxg8 28. Qf6+ Rg7 29. Qxg7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "GaetanFleury"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "322"]
+[BlackElo "314"]
+[TimeControl "180"]
+[EndTime "20:56:23 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. Nc3 e5 2. Nf3 Nc6 3. d4 f6 4. e4 Bb4 5. g3 d6 6. Bg2 Bg4 7. O-O Nxd4 8. Nxd4
+Bxd1 9. Rxd1 Bxc3 10. bxc3 Ne7 11. Rb1 b6 12. c4 Qd7 13. Nf5 Nxf5 14. exf5 Qxf5
+15. Bxa8 h5 16. Rb4 h4 17. Ra4 hxg3 18. fxg3 Qh3 19. Ra6 Qxh2+ 20. Kf1 Qh1+ 21.
+Ke2 Rh2+ 22. Ke3 Qxd1 23. Ba3 Qd4+ 24. Kf3 Rf2# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "mahdijahangiry"]
+[Result "1-0"]
+[WhiteElo "214"]
+[BlackElo "204"]
+[TimeControl "60"]
+[EndTime "21:26:36 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. d4 c6 2. Bf4 d5 3. e3 Bf5 4. c4 f6 5. Qb3 e5 6. Qxb7 Qa5+ 7. Nd2 exf4 8. Qxa8
+Bb4 9. Qxb8+ Kf7 10. cxd5 Bxd2+ 11. Kd1 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "xuxuzinha01"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "200"]
+[BlackElo "222"]
+[TimeControl "60"]
+[EndTime "21:28:26 GMT+0000"]
+[Termination "pewdienew gewinnt auf Zeit"]
+
+1. e4 e5 2. f3 Nc6 3. c3 Nf6 4. d4 exd4 5. cxd4 Bb4+ 6. Bd2 O-O 7. Bxb4 Nxb4 8.
+Qb3 a5 9. a3 Nc6 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "bateempato02"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "190"]
+[BlackElo "230"]
+[TimeControl "60"]
+[EndTime "21:30:07 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bd3 Nf6 4. O-O Bc5 5. Nc3 d6 6. Nd5 Bg4 7. Nxf6+ Qxf6 8.
+Be2 h5 9. h4 Bxf3 10. Bxf3 Qxh4 11. d3 Rh6 12. Bxh6 gxh6 13. Qd2 Nd4 14. b4
+Nxf3+ 15. gxf3 O-O-O 16. bxc5 Rg8+ 17. Qg5 Rxg5# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "AliAli727"]
+[Result "1-0"]
+[WhiteElo "306"]
+[BlackElo "282"]
+[TimeControl "300"]
+[EndTime "22:16:43 GMT+0000"]
+[Termination "pewdienew gewinnt durch Schachmatt"]
+
+1. d4 d5 2. Bf4 Nc6 3. e3 Nf6 4. Nf3 Bg4 5. Bb5 a6 6. Bxc6+ bxc6 7. h3 Bxf3 8.
+Qxf3 Nd7 9. e4 dxe4 10. Qxe4 c5 11. d5 g6 12. g4 h5 13. f3 hxg4 14. fxg4 Nf6 15.
+Qa4+ Qd7 16. Qxd7+ Kxd7 17. Nc3 c6 18. O-O-O cxd5 19. Nxd5 e6 20. Nxf6+ Ke7 21.
+g5 Bg7 22. Rd7+ Kf8 23. Bd6# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "NoudMartens92"]
+[Result "1-0"]
+[WhiteElo "307"]
+[BlackElo "312"]
+[TimeControl "300"]
+[EndTime "22:23:38 GMT+0000"]
+[Termination "pewdienew gewinnt durch Aufgabe"]
+
+1. d4 g6 2. e4 Bg7 3. e5 e6 4. Nf3 Ne7 5. Bg5 f6 6. exf6 Bxf6 7. Bxf6 Rf8 8. Bg7
+Nf5 9. Bxf8 Kxf8 10. Bd3 Nd6 11. c3 Qf6 12. Nbd2 b6 13. Ne4 Nxe4 14. Bxe4 Bb7
+15. Bxb7 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "LrstPris"]
+[Result "1-0"]
+[WhiteElo "307"]
+[BlackElo "297"]
+[TimeControl "300"]
+[EndTime "22:42:59 GMT+0000"]
+[Termination "pewdienew gewinnt durch Aufgabe"]
+
+1. d4 d5 2. Bf4 Nf6 3. e3 Nc6 4. Nf3 e5 5. Nxe5 Bg4 6. Nxg4 Nxg4 7. Qxg4 Bb4+ 8.
+c3 Bd6 9. Qxg7 Bf8 10. Qxh8 Kd7 11. Bd3 a6 12. Bf5+ Ke7 13. Bxh7 Qd7 14. Bg5+ f6
+15. Qxf6+ Ke8 16. Bg6+ 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "TrungHauV"]
+[Result "1-0"]
+[WhiteElo "315"]
+[BlackElo "295"]
+[TimeControl "300"]
+[EndTime "22:45:58 GMT+0000"]
+[Termination "pewdienew gewinnt durch Aufgabe"]
+
+1. d4 d5 2. Bf4 Nf6 3. e3 Nc6 4. Nf3 Ne4 5. Bd3 Bf5 6. c4 dxc4 7. Bxc4 e5 8.
+Nxe5 Bb4+ 9. Kf1 Nd2+ 10. Nxd2 Bxd2 11. Qxd2 Nb4 12. Qxb4 Qd7 13. Nxd7 Bxd7 14.
+Qxb7 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "GothamChess8072"]
+[Black "pewdienew"]
+[Result "0-1"]
+[WhiteElo "175"]
+[BlackElo "206"]
+[TimeControl "60"]
+[EndTime "22:57:19 GMT+0000"]
+[Termination "pewdienew gewinnt durch Aufgabe"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qf3 Nf6 4. Qf5 d5 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.12.18"]
+[Round "-"]
+[White "pewdienew"]
+[Black "chlenoniuhatel"]
+[Result "1-0"]
+[WhiteElo "214"]
+[BlackElo "125"]
+[TimeControl "60"]
+[EndTime "22:58:55 GMT+0000"]
+[Termination "pewdienew hat gewonnen - die Partie wurde verlassen"]
+
+1. d4 e5 2. dxe5 Nc6 3. Nf3 Nxe5 4. Nxe5 Qf6 5. f4 Bc5 6. Qd5 Nh6 7. Qxc5 d6 8.
+Qxc7 dxe5 9. fxe5 Qxe5 10. Qxe5+ Be6 11. Bxh6 gxh6 12. Qxh8+ 1-0
