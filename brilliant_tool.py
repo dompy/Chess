@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import webbrowser
+from collections import deque
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple, Dict
 from urllib.parse import quote
@@ -956,6 +957,8 @@ def main():
     ap.add_argument("--html", default=None, help="Generate interactive HTML report at this path")
     ap.add_argument("--open", action="store_true", help="Open HTML report in browser after generation")
     ap.add_argument("--cache", default=".brilliant_cache.json", help="Cache file (default: .brilliant_cache.json)")
+    ap.add_argument("--last-games", type=int, default=0,
+                    help="Analyze only the newest N games from the PGN (0 = analyze all)")
     args = ap.parse_args()
 
     # cache
@@ -968,140 +971,154 @@ def main():
     engine.configure({"Threads": args.threads, "Hash": args.hash})
 
     rows: List[GameRow] = []
-    try:
-        with open(args.pgn, "r", encoding="utf-8", errors="replace") as f:
-            while True:
-                game = chess.pgn.read_game(f)
-                if game is None:
-                    break
 
-                h = game.headers
-                key = game_key(h)
-                site = h.get("Link", h.get("Site", ""))
-                game_id = extract_game_id(site)
-                
-                # Get full PGN text
-                exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
-                pgn_text = game.accept(exporter)
-                
-                if key in cache:
-                    c = cache[key]
-                    # Reconstruct BrilliantMove objects from cache
-                    cached_moves = c.get("brilliant_moves_detailed", [])
-                    br_moves = []
-                    
-                    if cached_moves:
-                        if isinstance(cached_moves[0], dict):
-                            br_moves = [BrilliantMove(**m) for m in cached_moves]
-                        else:
-                            # Old cache format - just strings, need to re-analyze
-                            # Skip cache for this game
-                            pass
-                    
-                    # Only use cache if we have proper brilliant move data OR count is 0
-                    if br_moves or c.get("brilliant_count", 0) == 0:
-                        rows.append(GameRow(
-                            key=key,
-                            date=h.get("Date",""),
-                            white=h.get("White",""),
-                            black=h.get("Black",""),
-                            result=h.get("Result",""),
-                            time_control=h.get("TimeControl",""),
-                            end_time=h.get("EndTime",""),
-                            brilliant_count=c.get("brilliant_count", 0),
-                            brilliant_moves=br_moves,
-                            ply_count=c.get("ply_count", 0),
-                            pgn_text=pgn_text,
-                            site=site,
-                            game_id=game_id,
-                        ))
-                        continue
-                    # Otherwise fall through to re-analyze the game
+    def process_game(game: chess.pgn.Game):
+        nonlocal rows, cache
 
-                player = (args.player or "").lower().strip() or None
-                white = h.get("White","")
-                black = h.get("Black","")
-                white_l = white.lower()
-                black_l = black.lower()
+        h = game.headers
+        key = game_key(h)
+        site = h.get("Link", h.get("Site", ""))
+        game_id = extract_game_id(site)
 
-                relevant_color: Optional[chess.Color] = None
-                if player:
-                    if player == white_l or player in white_l:
-                        relevant_color = chess.WHITE
-                    elif player == black_l or player in black_l:
-                        relevant_color = chess.BLACK
-                    else:
-                        relevant_color = None
+        exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
+        pgn_text = game.accept(exporter)
 
-                board = game.board()
-                br_moves: List[BrilliantMove] = []
-                ply = 0
+        if key in cache:
+            c = cache[key]
+            cached_moves = c.get("brilliant_moves_detailed", [])
+            br_moves = []
 
-                for move in game.mainline_moves():
-                    mover = board.turn
-                    before = board.copy(stack=False)
-                    fen_before = before.fen()
-                    board.push(move)
-                    fen_after = board.fen()
-                    ply += 1
+            if cached_moves:
+                if isinstance(cached_moves[0], dict):
+                    br_moves = [BrilliantMove(**m) for m in cached_moves]
 
-                    if relevant_color is not None and mover != relevant_color:
-                        continue
-
-                    if not sacrifice_if_taken(engine, before, board, mover, args.depth, args.sacrifice):
-                        continue
-
-                    best_before, _ = analyse_position(engine, before, args.depth, args.multipv)
-
-                    if best_before >= args.max_winning_before:
-                        continue
-
-                    info_after = engine.analyse(board, chess.engine.Limit(depth=args.depth))
-                    move_score = score_to_pawns(info_after["score"], mover)
-
-                    near_best = (best_before - move_score) <= args.max_drop
-                    not_bad_after = move_score >= args.min_eval_after
-
-                    if near_best and not_bad_after:
-                        # Convert evaluations to white's POV for consistency
-                        eval_before_white = best_before if mover == chess.WHITE else -best_before
-                        eval_after_white = move_score if mover == chess.WHITE else -move_score
-                        
-                        br_moves.append(BrilliantMove(
-                            san=uci_to_san_with_move_no(before, move),
-                            ply=ply,
-                            fen_before=fen_before,
-                            fen_after=fen_after,
-                            uci=move.uci(),
-                            eval_before=eval_before_white,
-                            eval_after=eval_after_white,
-                        ))
-
-                row = GameRow(
+            if br_moves or c.get("brilliant_count", 0) == 0:
+                rows.append(GameRow(
                     key=key,
-                    date=h.get("Date",""),
-                    white=white,
-                    black=black,
-                    result=h.get("Result",""),
-                    time_control=h.get("TimeControl",""),
-                    end_time=h.get("EndTime",""),
-                    brilliant_count=len(br_moves),
+                    date=h.get("Date", ""),
+                    white=h.get("White", ""),
+                    black=h.get("Black", ""),
+                    result=h.get("Result", ""),
+                    time_control=h.get("TimeControl", ""),
+                    end_time=h.get("EndTime", ""),
+                    brilliant_count=c.get("brilliant_count", 0),
                     brilliant_moves=br_moves,
-                    ply_count=ply,
+                    ply_count=c.get("ply_count", 0),
                     pgn_text=pgn_text,
                     site=site,
                     game_id=game_id,
-                )
-                cache[key] = {
-                    "brilliant_count": row.brilliant_count,
-                    "brilliant_moves_detailed": [
-                        {"san": m.san, "ply": m.ply, "fen_before": m.fen_before, "fen_after": m.fen_after, 
-                         "uci": m.uci, "eval_before": m.eval_before, "eval_after": m.eval_after}
-                        for m in br_moves
-                    ],
-                    "ply_count": row.ply_count,
+                ))
+                return
+
+        player = (args.player or "").lower().strip() or None
+        white = h.get("White", "")
+        black = h.get("Black", "")
+        white_l = white.lower()
+        black_l = black.lower()
+
+        relevant_color: Optional[chess.Color] = None
+        if player:
+            if player == white_l or player in white_l:
+                relevant_color = chess.WHITE
+            elif player == black_l or player in black_l:
+                relevant_color = chess.BLACK
+            else:
+                relevant_color = None
+
+        board = game.board()
+        br_moves: List[BrilliantMove] = []
+        ply = 0
+
+        for move in game.mainline_moves():
+            mover = board.turn
+            before = board.copy(stack=False)
+            fen_before = before.fen()
+            board.push(move)
+            fen_after = board.fen()
+            ply += 1
+
+            if relevant_color is not None and mover != relevant_color:
+                continue
+
+            if not sacrifice_if_taken(engine, before, board, mover, args.depth, args.sacrifice):
+                continue
+
+            best_before, _ = analyse_position(engine, before, args.depth, args.multipv)
+
+            if best_before >= args.max_winning_before:
+                continue
+
+            info_after = engine.analyse(board, chess.engine.Limit(depth=args.depth))
+            move_score = score_to_pawns(info_after["score"], mover)
+
+            near_best = (best_before - move_score) <= args.max_drop
+            not_bad_after = move_score >= args.min_eval_after
+
+            if near_best and not_bad_after:
+                eval_before_white = best_before if mover == chess.WHITE else -best_before
+                eval_after_white = move_score if mover == chess.WHITE else -move_score
+
+                br_moves.append(BrilliantMove(
+                    san=uci_to_san_with_move_no(before, move),
+                    ply=ply,
+                    fen_before=fen_before,
+                    fen_after=fen_after,
+                    uci=move.uci(),
+                    eval_before=eval_before_white,
+                    eval_after=eval_after_white,
+                ))
+
+        row = GameRow(
+            key=key,
+            date=h.get("Date", ""),
+            white=white,
+            black=black,
+            result=h.get("Result", ""),
+            time_control=h.get("TimeControl", ""),
+            end_time=h.get("EndTime", ""),
+            brilliant_count=len(br_moves),
+            brilliant_moves=br_moves,
+            ply_count=ply,
+            pgn_text=pgn_text,
+            site=site,
+            game_id=game_id,
+        )
+        cache[key] = {
+            "brilliant_count": row.brilliant_count,
+            "brilliant_moves_detailed": [
+                {
+                    "san": m.san,
+                    "ply": m.ply,
+                    "fen_before": m.fen_before,
+                    "fen_after": m.fen_after,
+                    "uci": m.uci,
+                    "eval_before": m.eval_before,
+                    "eval_after": m.eval_after,
                 }
-                rows.append(row)
+                for m in br_moves
+            ],
+            "ply_count": row.ply_count,
+        }
+        rows.append(row)
+
+    try:
+        with open(args.pgn, "r", encoding="utf-8", errors="replace") as f:
+            if args.last_games > 0:
+                last_games: deque[chess.pgn.Game] = deque(maxlen=args.last_games)
+                while True:
+                    game = chess.pgn.read_game(f)
+                    if game is None:
+                        break
+                    last_games.append(game)
+
+                for game in last_games:
+                    process_game(game)
+            else:
+                while True:
+                    game = chess.pgn.read_game(f)
+                    if game is None:
+                        break
+                    process_game(game)
 
     finally:
         engine.quit()

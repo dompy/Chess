@@ -20,8 +20,23 @@ A tool to find "brilliant" chess moves in your games using Stockfish engine anal
 ### Install Python Dependencies
 
 ```bash
-pip install chess
+python3 -m pip install chess flask
 ```
+
+## Fastest Workflow (After Each Game)
+
+Use one command in this project folder:
+
+```bash
+python3 quick_analyze.py --player "YourUsername"
+```
+
+What it does:
+
+- Automatically picks the newest `.pgn` in the current folder (or use `python3 quick_analyze.py your_file.pgn`)
+- Analyzes only the newest game by default (`--last-games 1`)
+- Writes HTML/CSV reports to `outputs/`
+- Opens the HTML report automatically
 
 ## Usage
 
@@ -74,6 +89,7 @@ python brilliant_tool.py games.pgn --player "YourUsername" --html report.html --
 | `--threads` | CPU threads | 4 |
 | `--hash` | Hash table size (MB) | 256 |
 | `--sacrifice` | Material sacrifice threshold (pawns) | 3 |
+| `--last-games` | Analyze only the newest N games from a PGN (0 = all) | 0 |
 | `--csv` | CSV output path | None |
 | `--html` | HTML report path | None |
 | `--open` | Open HTML in browser | False |
@@ -107,6 +123,7 @@ A move is considered a brilliant candidate if it:
 ## Files
 
 - `brilliant_tool.py` - Main analysis engine (CLI)
+- `quick_analyze.py` - One-command quick analysis for latest game(s)
 - `brilliant_gui.py` - GUI application
 - `run_gui.py` - Launcher script
 - `.brilliant_cache.json` - Analysis cache (auto-generated)
