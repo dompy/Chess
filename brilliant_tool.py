@@ -124,8 +124,16 @@ def extract_game_id(site_url: str) -> str:
     if "chess.com" in site_url:
         parts = site_url.rstrip('/').split('/')
         for i, p in enumerate(parts):
-            if p in ('live', 'daily', 'game') and i + 1 < len(parts):
-                return parts[i + 1].split('?')[0]
+            if p in ("live", "daily") and i + 1 < len(parts):
+                candidate = parts[i + 1].split("?")[0]
+                if candidate.isdigit():
+                    return candidate
+        for i, p in enumerate(parts):
+            if p == "game" and i + 2 < len(parts):
+                mode = parts[i + 1]
+                candidate = parts[i + 2].split("?")[0]
+                if mode in ("live", "daily") and candidate.isdigit():
+                    return candidate
     # Lichess: https://lichess.org/abcd1234
     if "lichess.org" in site_url:
         parts = site_url.rstrip('/').split('/')

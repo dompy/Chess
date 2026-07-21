@@ -34,9 +34,16 @@ python3 quick_analyze.py --player "YourUsername"
 What it does:
 
 - Automatically picks the newest `.pgn` in the current folder (or use `python3 quick_analyze.py your_file.pgn`)
+- Automatically fetches latest monthly PGN from Chess.com when `--player` is provided
 - Analyzes only the newest game by default (`--last-games 1`)
 - Writes HTML/CSV reports to `outputs/`
 - Opens the HTML report automatically
+
+Local-only mode (no download):
+
+```bash
+python3 quick_analyze.py --player "YourUsername" --no-fetch
+```
 
 ## Usage
 
