@@ -331,6 +331,28 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       pointer-events: none;
     }
 
+    #marker-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .move-badge {
+      position: absolute;
+      width: 18px;
+      height: 19px;
+      transform: translate(3px, -3px);
+      z-index: 4;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+    }
+
+    .move-badge svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
     .status {
       width: min(92vw, 680px);
       margin: 0 auto;
@@ -462,6 +484,7 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
 
     .m.current { background: #324454; color: #fff; }
     .m.best { border-color: var(--good); }
+    .m.great { border-color: #81b64c; }
     .m.good { border-color: #70d3a3; }
     .m.inaccuracy { border-color: var(--inacc); }
     .m.mistake { border-color: var(--mistake); }
@@ -479,6 +502,7 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
     <div class="board-wrap" id="board-wrap">
       <div id="board"></div>
       <svg id="arrow-layer"></svg>
+      <div id="marker-layer"></div>
     </div>
 
     <div class="status">
@@ -530,9 +554,71 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       },
     };
 
+    const moveBadgeSvgs = {
+      great: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 19" width="100%" height="100%">
+          <g id="excellent">
+            <g>
+              <path opacity="0.3" d="M9,.5a9,9,0,1,0,9,9A9,9,0,0,0,9,.5Z"></path>
+              <path fill="#81B64C" d="M9,0a9,9,0,1,0,9,9A9,9,0,0,0,9,0Z"></path>
+            </g>
+            <g opacity="0.2">
+              <path d="M13.79,11.34c0-.2.4-.53.4-.94S14,9.72,14,9.58a2.06,2.06,0,0,0,.18-.83,1,1,0,0,0-.3-.69,1.13,1.13,0,0,0-.55-.2,10.29,10.29,0,0,1-2.07,0c-.37-.23,0-1.18.18-1.7S11.9,4,10.62,3.7c-.69-.17-.66.37-.78.9-.05.21-.09.43-.13.57A5,5,0,0,1,7.05,8.23a1.57,1.57,0,0,1-.42.18v4.94A7.23,7.23,0,0,1,8,13.53c.52.12.91.25,1.44.33A11.11,11.11,0,0,0,11,14a6.65,6.65,0,0,0,1.18,0,1.09,1.09,0,0,0,1-.59.66.66,0,0,0,.06-.2,1.63,1.63,0,0,1,.07-.3c.13-.28.37-.3.5-.68S13.74,11.53,13.79,11.34Z"></path>
+              <path d="M5.49,8.09H4.31a.5.5,0,0,0-.5.5v4.56a.5.5,0,0,0,.5.5H5.49a.5.5,0,0,0,.5-.5V8.59A.5.5,0,0,0,5.49,8.09Z"></path>
+            </g>
+            <g>
+              <path fill="#fff" d="M13.79,10.84c0-.2.4-.53.4-.94S14,9.22,14,9.08a2.06,2.06,0,0,0,.18-.83,1,1,0,0,0-.3-.69,1.13,1.13,0,0,0-.55-.2,10.29,10.29,0,0,1-2.07,0c-.37-.23,0-1.18.18-1.7s.51-2.12-.77-2.43c-.69-.17-.66.37-.78.9-.05.21-.09.43-.13.57A5,5,0,0,1,7.05,7.73a1.57,1.57,0,0,1-.42.18v4.94A7.23,7.23,0,0,1,8,13c.52.12.91.25,1.44.33a11.11,11.11,0,0,0,1.62.16,6.65,6.65,0,0,0,1.18,0,1.09,1.09,0,0,0,1-.59.66.66,0,0,0,.06-.2,1.63,1.63,0,0,1,.07-.3c.13-.28.37-.3.5-.68S13.74,11,13.79,10.84Z"></path>
+              <path fill="#fff" d="M5.49,7.59H4.31a.5.5,0,0,0-.5.5v4.56a.5.5,0,0,0,.5.5H5.49a.5.5,0,0,0,.5-.5V8.09A.5.5,0,0,0,5.49,7.59Z"></path>
+            </g>
+          </g>
+        </svg>`,
+      best: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 19" width="100%" height="100%">
+          <g id="best">
+            <path opacity="0.3" d="M9,.5a9,9,0,1,0,9,9A9,9,0,0,0,9,.5Z"></path>
+            <path fill="#81B64C" d="M9,0a9,9,0,1,0,9,9A9,9,0,0,0,9,0Z"></path>
+            <path opacity="0.2" d="M9,3.43a.5.5,0,0,0-.27.08.46.46,0,0,0-.17.22L7.24,7.17l-3.68.19a.52.52,0,0,0-.26.1.53.53,0,0,0-.16.23.45.45,0,0,0,0,.28.44.44,0,0,0,.15.23l2.86,2.32-1,3.56a.45.45,0,0,0,0,.28.46.46,0,0,0,.17.22.41.41,0,0,0,.26.09.43.43,0,0,0,.27-.08l3.09-2,3.09,2a.46.46,0,0,0,.53,0,.46.46,0,0,0,.17-.22.53.53,0,0,0,0-.28l-1-3.56L14.71,8.2A.44.44,0,0,0,14.86,8a.45.45,0,0,0,0-.28.53.53,0,0,0-.16-.23.52.52,0,0,0-.26-.1l-3.68-.2L9.44,3.73a.46.46,0,0,0-.17-.22A.5.5,0,0,0,9,3.43Z"></path>
+            <path fill="#fff" d="M9,2.93A.5.5,0,0,0,8.73,3a.46.46,0,0,0-.17.22L7.24,6.67l-3.68.19A.52.52,0,0,0,3.3,7a.53.53,0,0,0-.16.23.45.45,0,0,0,0,.28.44.44,0,0,0,.15.23L6.15,10l-1,3.56a.45.45,0,0,0,0,.28.46.46,0,0,0,.17.22.41.41,0,0,0,.26.09.43.43,0,0,0,.27-.08l3.09-2,3.09,2a.46.46,0,0,0,.53,0,.46.46,0,0,0,.17-.22.53.53,0,0,0,0-.28l-1-3.56L14.71,7.7a.44.44,0,0,0,.15-.23.45.45,0,0,0,0-.28A.53.53,0,0,0,14.7,7a.52.52,0,0,0-.26-.1l-3.68-.2L9.44,3.23A.46.46,0,0,0,9.27,3,.5.5,0,0,0,9,2.93Z"></path>
+          </g>
+        </svg>`,
+      brilliant: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 19" width="100%" height="100%">
+          <g id="brilliant">
+            <path opacity="0.3" d="M9,.5a9,9,0,1,0,9,9A9,9,0,0,0,9,.5Z"></path>
+            <path fill="#50E6FF" d="M9,0a9,9,0,1,0,9,9A9,9,0,0,0,9,0Z"></path>
+            <path opacity="0.2" d="M9,3.4a.55.55,0,0,0-.4.18.59.59,0,0,0-.12.18L7.6,5.87,5.53,6.28a.6.6,0,0,0-.33.16.56.56,0,0,0-.16.33.57.57,0,0,0,.06.31l1.43,1.53-.34,2.11a.54.54,0,0,0,.06.33.61.61,0,0,0,.2.23.65.65,0,0,0,.35.09.68.68,0,0,0,.26-.05L9,10.26l1.91,1.12a.68.68,0,0,0,.26.05.65.65,0,0,0,.35-.09.61.61,0,0,0,.2-.23.54.54,0,0,0,.06-.33l-.34-2.11L12.87,7.08a.57.57,0,0,0,.06-.31.56.56,0,0,0-.16-.33.6.6,0,0,0-.33-.16L10.37,5.87,9.52,3.66A.59.59,0,0,0,9.4,3.48.55.55,0,0,0,9,3.4Z"></path>
+            <path fill="#fff" d="M9,2.9a.55.55,0,0,0-.4.18.59.59,0,0,0-.12.18L7.6,5.37,5.53,5.78a.6.6,0,0,0-.33.16.56.56,0,0,0-.16.33.57.57,0,0,0,.06.31l1.43,1.53-.34,2.11a.54.54,0,0,0,.06.33.61.61,0,0,0,.2.23.65.65,0,0,0,.35.09.68.68,0,0,0,.26-.05L9,9.76l1.91,1.12a.68.68,0,0,0,.26.05.65.65,0,0,0,.35-.09.61.61,0,0,0,.2-.23.54.54,0,0,0,.06-.33l-.34-2.11L12.87,6.58a.57.57,0,0,0,.06-.31.56.56,0,0,0-.16-.33.6.6,0,0,0-.33-.16L10.37,5.37,9.52,3.16A.59.59,0,0,0,9.4,2.98.55.55,0,0,0,9,2.9Z"></path>
+          </g>
+        </svg>`,
+      inaccuracy: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 19" width="100%" height="100%">
+          <g id="inaccuracy">
+            <path opacity="0.3" d="M9,.5a9,9,0,1,0,9,9A9,9,0,0,0,9,.5Z"></path>
+            <path fill="#F7C631" d="M9,0a9,9,0,1,0,9,9A9,9,0,0,0,9,0Z"></path>
+            <g opacity="0.2">
+              <path d="M13.66,14.8a.28.28,0,0,1,0,.13.23.23,0,0,1-.08.11.28.28,0,0,1-.11.08l-.12,0h-2l-.13,0a.27.27,0,0,1-.1-.08A.36.36,0,0,1,11,14.8V12.9a.59.59,0,0,1,0-.13.36.36,0,0,1,.07-.1l.1-.08.13,0h2a.33.33,0,0,1,.23.1.39.39,0,0,1,.08.1.28.28,0,0,1,0,.13Zm-.12-3.93a.31.31,0,0,1,0,.13.3.3,0,0,1-.07.1.3.3,0,0,1-.23.08H11.43a.31.31,0,0,1-.34-.31L10.94,4.1A.5.5,0,0,1,11,3.86l.11-.08.13,0h2.11a.35.35,0,0,1,.26.1.41.41,0,0,1,.08.24Z"></path>
+              <path d="M7.65,14.82a.27.27,0,0,1,0,.12.26.26,0,0,1-.07.11l-.1.07-.13,0H5.43a.25.25,0,0,1-.12,0,.27.27,0,0,1-.1-.08.31.31,0,0,1-.09-.22V13a.36.36,0,0,1,.09-.23l.1-.07.12,0H7.32a.32.32,0,0,1,.23.09.3.3,0,0,1,.07.1.28.28,0,0,1,0,.13Zm2.2-7.17a3.1,3.1,0,0,1-.36.73A5.58,5.58,0,0,1,9,9a4.85,4.85,0,0,1-.52.49,8,8,0,0,0-.65.63,1,1,0,0,0-.27.7V11a.21.21,0,0,1,0,.12.17.17,0,0,1-.06.1.23.23,0,0,1-.1.07l-.12,0H5.53a.21.21,0,0,1-.12,0,.18.18,0,0,1-.1-.07.2.2,0,0,1-.08-.1.37.37,0,0,1,0-.12v-.35a2.68,2.68,0,0,1,.13-.84,2.91,2.91,0,0,1,.33-.66,3.38,3.38,0,0,1,.45-.55c.16-.15.33-.29.49-.42a7.84,7.84,0,0,0,.65-.64,1,1,0,0,0,.25-.67.77.77,0,0,0-.07-.34.67.67,0,0,0-.23-.27,1.16,1.16,0,0,0-.72-.24A1.61,1.61,0,0,0,6,5.61a3,3,0,0,0-.41.18A1.75,1.75,0,0,0,5.3,6l-.11.09A.5.5,0,0,1,5,6.12.31.31,0,0,1,4.74,6l-1-1.21a.3.3,0,0,1,0-.4A1.36,1.36,0,0,1,4,4.18a3.07,3.07,0,0,1,.56-.38,5.49,5.49,0,0,1,.9-.37,3.69,3.69,0,0,1,1.19-.17A3.92,3.92,0,0,1,8.93,4a2.85,2.85,0,0,1,.77.92A2.82,2.82,0,0,1,10,6.21,3,3,0,0,1,9.85,7.15Z"></path>
+            </g>
+            <g>
+              <path fill="#fff" d="M13.66,14.3a.28.28,0,0,1,0,.13.23.23,0,0,1-.08.11.28.28,0,0,1-.11.08l-.12,0h-2l-.13,0a.27.27,0,0,1-.1-.08A.36.36,0,0,1,11,14.3V12.4a.59.59,0,0,1,0-.13.36.36,0,0,1,.07-.1l.1-.08.13,0h2a.33.33,0,0,1,.23.1.39.39,0,0,1,.08.1.28.28,0,0,1,0,.13Zm-.12-3.93a.31.31,0,0,1,0,.13.3.3,0,0,1-.07.1.3.3,0,0,1-.23.08H11.43a.31.31,0,0,1-.34-.31L10.94,3.6A.5.5,0,0,1,11,3.36l.11-.08.13,0h2.11a.35.35,0,0,1,.26.1.41.41,0,0,1,.08.24Z"></path>
+              <path fill="#fff" d="M7.65,14.32a.27.27,0,0,1,0,.12.26.26,0,0,1-.07.11l-.1.07-.13,0H5.43a.25.25,0,0,1-.12,0,.27.27,0,0,1-.1-.08.31.31,0,0,1-.09-.22V12.49a.36.36,0,0,1,.09-.23l.1-.07.12,0H7.32a.32.32,0,0,1,.23.09.3.3,0,0,1,.07.1.28.28,0,0,1,0,.13Zm2.2-7.17a3.1,3.1,0,0,1-.36.73,5.58,5.58,0,0,1-.49.6A4.85,4.85,0,0,1,8.48,9a8,8,0,0,0-.65.63,1,1,0,0,0-.27.7v.22a.21.21,0,0,1,0,.12.17.17,0,0,1-.06.1.23.23,0,0,1-.1.07l-.12,0H5.53a.21.21,0,0,1-.12,0,.18.18,0,0,1-.1-.07.2.2,0,0,1-.08-.1.37.37,0,0,1,0-.12v-.35a2.68,2.68,0,0,1,.13-.84,2.91,2.91,0,0,1,.33-.66,3.38,3.38,0,0,1,.45-.55c.16-.15.33-.29.49-.42a7.84,7.84,0,0,0,.65-.64,1,1,0,0,0,.25-.67.77.77,0,0,0-.07-.34.67.67,0,0,0-.23-.27,1.16,1.16,0,0,0-.72-.24A1.61,1.61,0,0,0,6,5.61a3,3,0,0,0-.41.18A1.75,1.75,0,0,0,5.3,6l-.11.09A.5.5,0,0,1,5,6.12.31.31,0,0,1,4.74,6l-1-1.21a.3.3,0,0,1,0-.4A1.36,1.36,0,0,1,4,4.18a3.07,3.07,0,0,1,.56-.38,5.49,5.49,0,0,1,.9-.37,3.69,3.69,0,0,1,1.19-.17A3.92,3.92,0,0,1,8.93,4a2.85,2.85,0,0,1,.77.92A2.82,2.82,0,0,1,10,6.21,3,3,0,0,1,9.85,7.15Z"></path>
+            </g>
+          </g>
+        </svg>`,
+      blunder: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 19" width="100%" height="100%">
+          <g id="blunder">
+            <path opacity="0.3" d="M9,.5a9,9,0,1,0,9,9A9,9,0,0,0,9,.5Z"></path>
+            <path fill="#FA412D" d="M9,0a9,9,0,1,0,9,9A9,9,0,0,0,9,0Z"></path>
+            <path fill="#fff" d="M9,3.4a.7.7,0,0,0-.7.7V9a.7.7,0,0,0,1.4,0V4.1A.7.7,0,0,0,9,3.4Zm0,8a.9.9,0,1,0,.9.9A.9.9,0,0,0,9,11.4Z"></path>
+          </g>
+        </svg>`,
+    };
+
     const qualityMap = {
       start: { label: "START", cls: "start" },
       best: { label: "BEST", cls: "best" },
+      great: { label: "GREAT", cls: "great" },
       good: { label: "GOOD", cls: "good" },
       inaccuracy: { label: "INACCURACY", cls: "inaccuracy" },
       mistake: { label: "MISTAKE", cls: "mistake" },
@@ -641,48 +727,101 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       return { x, y };
     }
 
+    function squareBox(square, boardSize) {
+      const files = "abcdefgh";
+      const file = files.indexOf(square[0]);
+      const rank = parseInt(square[1], 10) - 1;
+      const sq = boardSize / 8;
+
+      let x;
+      let y;
+      if (orientation === "white") {
+        x = file * sq;
+        y = (7 - rank) * sq;
+      } else {
+        x = (7 - file) * sq;
+        y = rank * sq;
+      }
+      return { x, y, size: sq };
+    }
+
     function drawArrow(svg, from, to, color, width) {
       if (!from || !to || from.length < 2 || to.length < 2) return;
       const size = document.getElementById("board").offsetWidth;
       const a = squareCenter(from, size);
       const b = squareCenter(to, size);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const shorten = size / 22;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const endX = b.x - (dx / distance) * shorten;
+      const endY = b.y - (dy / distance) * shorten;
+      const headLength = Math.max(7, width * 0.75);
+      const headWidth = Math.max(6, width * 0.55);
+      const hx = (dx / distance) * headLength;
+      const hy = (dy / distance) * headLength;
+      const px = -(dy / distance) * headWidth;
+      const py = (dx / distance) * headWidth;
 
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", a.x);
-      line.setAttribute("y1", a.y);
-      line.setAttribute("x2", b.x);
-      line.setAttribute("y2", b.y);
-      line.setAttribute("stroke", color);
-      line.setAttribute("stroke-width", String(width));
-      line.setAttribute("stroke-linecap", "round");
-      line.setAttribute("marker-end", "url(#arrowhead)");
-      line.setAttribute("opacity", "0.88");
-      svg.appendChild(line);
+      const body = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      body.setAttribute("d", `M ${a.x} ${a.y} L ${endX} ${endY}`);
+      body.setAttribute("fill", "none");
+      body.setAttribute("stroke", color);
+      body.setAttribute("stroke-width", String(width));
+      body.setAttribute("stroke-linecap", "round");
+      body.setAttribute("stroke-linejoin", "round");
+      body.setAttribute("opacity", "0.72");
+      svg.appendChild(body);
+
+      const head = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      head.setAttribute(
+        "d",
+        `M ${b.x} ${b.y} L ${b.x - hx + px} ${b.y - hy + py} L ${b.x - hx - px} ${b.y - hy - py} Z`
+      );
+      head.setAttribute("fill", color);
+      head.setAttribute("opacity", "0.78");
+      svg.appendChild(head);
+    }
+
+    function drawBadge(container, square, kind) {
+      if (!square || square.length < 2) return;
+      const size = document.getElementById("board").offsetWidth;
+      const box = squareBox(square, size);
+      const el = document.createElement("div");
+      el.className = "move-badge";
+      el.style.left = `${box.x + box.size - 18}px`;
+      el.style.top = `${box.y + 1}px`;
+      el.innerHTML = moveBadgeSvgs[kind] || moveBadgeSvgs.best;
+      container.appendChild(el);
     }
 
     function drawOverlays() {
       const svg = document.getElementById("arrow-layer");
+      const markerLayer = document.getElementById("marker-layer");
       const size = document.getElementById("board").offsetWidth;
       svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
-      svg.innerHTML = `
-        <defs>
-          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" fill="#7ef0ff"></polygon>
-          </marker>
-        </defs>
-      `;
+      svg.innerHTML = "";
+      markerLayer.innerHTML = "";
 
       const m = reviewByPly[currentPly];
       if (!m) return;
 
       const q = m.is_brilliant ? "brilliant" : (m.quality || "good");
-      const playedColor = q === "blunder" ? "#ff5f6d" : q === "mistake" ? "#ff8a3d" : q === "inaccuracy" ? "#f4c542" : q === "brilliant" ? "#62f5ff" : "#40d887";
+      const playedColor = q === "blunder" ? "#ff5f6d" : q === "mistake" ? "#ff8a3d" : q === "inaccuracy" ? "#f4c542" : q === "brilliant" ? "#50E6FF" : q === "great" ? "#81B64C" : "#40d887";
 
       if (m.uci && m.uci.length >= 4) {
         drawArrow(svg, m.uci.slice(0, 2), m.uci.slice(2, 4), playedColor, 8);
       }
       if (m.best_uci && m.best_uci.length >= 4) {
-        drawArrow(svg, m.best_uci.slice(0, 2), m.best_uci.slice(2, 4), "#7ef0ff", 6);
+        drawArrow(svg, m.best_uci.slice(0, 2), m.best_uci.slice(2, 4), "#7ef0ff", 7);
+      }
+
+      const badgeKind = m.is_brilliant ? "brilliant" : (q === "great" ? "great" : q === "best" ? "best" : q === "inaccuracy" ? "inaccuracy" : q === "mistake" ? "inaccuracy" : q === "blunder" ? "blunder" : null);
+      if (badgeKind) {
+        drawBadge(markerLayer, m.uci.slice(2, 4), badgeKind);
+      }
+      if (m.best_uci && m.best_uci !== m.uci) {
+        drawBadge(markerLayer, m.best_uci.slice(2, 4), "best");
       }
     }
 
