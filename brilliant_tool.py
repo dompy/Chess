@@ -299,6 +299,28 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
     }
 
+    .board-wrap.modern {
+      border-color: #355063;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 36px rgba(62, 199, 255, 0.18);
+    }
+
+    .board-wrap.modern #board .white-1e1d7,
+    .board-wrap.modern #board [class*=" white-"],
+    .board-wrap.modern #board [class^="white-"] {
+      background: #e8edf1 !important;
+    }
+
+    .board-wrap.modern #board .black-3c85d,
+    .board-wrap.modern #board [class*=" black-"],
+    .board-wrap.modern #board [class^="black-"] {
+      background: #6d8799 !important;
+    }
+
+    .board-wrap.classic {
+      border-color: #28313a;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
     #board {
       width: 100%;
     }
@@ -406,6 +428,10 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
 
     button:hover { background: #28323c; }
 
+    #btn-theme {
+      min-width: 86px;
+    }
+
     #timeline {
       width: 100%;
       accent-color: var(--accent);
@@ -472,6 +498,7 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
         <button id="btn-next">▶</button>
         <button id="btn-end">⏭</button>
         <button id="btn-flip">↺</button>
+        <button id="btn-theme">Theme</button>
       </div>
       <input id="timeline" type="range" min="0" max="0" value="0" />
     </div>
@@ -490,6 +517,18 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
     let currentPly = 0;
     let moveHistory = [{ fen: "start", san: "Start" }];
     let reviewByPly = {};
+    let currentTheme = "modern";
+
+    const boardThemes = {
+      modern: {
+        wrapperClass: "modern",
+        pieceBase: "https://chessboardjs.com/img/chesspieces/alpha/",
+      },
+      classic: {
+        wrapperClass: "classic",
+        pieceBase: "https://chessboardjs.com/img/chesspieces/wikipedia/",
+      },
+    };
 
     const qualityMap = {
       start: { label: "START", cls: "start" },
@@ -501,10 +540,25 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       brilliant: { label: "BRILLIANT", cls: "brilliant" },
     };
 
+    function applyTheme(themeName) {
+      currentTheme = themeName in boardThemes ? themeName : "modern";
+      const wrap = document.getElementById("board-wrap");
+      wrap.classList.remove("modern", "classic");
+      wrap.classList.add(boardThemes[currentTheme].wrapperClass);
+      document.getElementById("btn-theme").textContent = currentTheme === "modern" ? "Modern" : "Classic";
+    }
+
+    function buildPieceTheme() {
+      const base = boardThemes[currentTheme].pieceBase;
+      return function(piece) {
+        return `${base}${piece}.png`;
+      };
+    }
+
     function initBoard() {
       board = Chessboard("board", {
         position: "start",
-        pieceTheme: "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png",
+        pieceTheme: buildPieceTheme(),
         moveSpeed: 140,
         snapbackSpeed: 120,
         snapSpeed: 80,
@@ -513,6 +567,21 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
         board.resize();
         drawOverlays();
       });
+    }
+
+    function rebuildBoardForTheme() {
+      const fen = moveHistory[currentPly] ? moveHistory[currentPly].fen : "start";
+      const orient = orientation;
+      document.getElementById("board").innerHTML = "";
+      board = Chessboard("board", {
+        position: fen,
+        orientation: orient,
+        pieceTheme: buildPieceTheme(),
+        moveSpeed: 140,
+        snapbackSpeed: 120,
+        snapSpeed: 80,
+      });
+      drawOverlays();
     }
 
     function moveNo(ply) {
@@ -688,6 +757,10 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
         board.orientation(orientation);
         drawOverlays();
       });
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        applyTheme(currentTheme === "modern" ? "classic" : "modern");
+        rebuildBoardForTheme();
+      });
       document.getElementById("timeline").addEventListener("input", (e) => goTo(parseInt(e.target.value, 10)));
       document.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft") goTo(currentPly - 1);
@@ -695,6 +768,7 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       });
     }
 
+    applyTheme("modern");
     initBoard();
     populateGames();
     wireControls();
