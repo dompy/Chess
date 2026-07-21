@@ -81,6 +81,22 @@ class BrilliantMove:
     eval_before: float = 0.0  # Evaluation before the move (from white's POV)
     eval_after: float = 0.0   # Evaluation after the move (from white's POV)
 
+
+@dataclass
+class MoveReview:
+    ply: int
+    san: str
+    uci: str
+    fen_before: str
+    fen_after: str
+    eval_before: float  # White POV
+    eval_after: float   # White POV
+    best_uci: str
+    best_san: str
+    cp_loss: float
+    quality: str
+    is_brilliant: bool = False
+
 @dataclass
 class GameRow:
     key: str
@@ -96,6 +112,7 @@ class GameRow:
     pgn_text: str = ""  # Full PGN for replay
     site: str = ""      # Chess.com URL if available
     game_id: str = ""   # Game ID extracted from URL
+    review_moves: List[MoveReview] = field(default_factory=list)
 
 def uci_to_san_with_move_no(board_before: chess.Board, move: chess.Move) -> str:
     """Return SAN prefixed with move number, like '11...Nxf3+' or '12.Bxc7'."""
@@ -115,6 +132,29 @@ def analyse_position(engine, board: chess.Board, depth: int, multipv: int) -> Tu
         return 0.0, 0.0
     best = max(scores)
     return best, best
+
+
+def analyse_best_move(engine, board: chess.Board, depth: int) -> Tuple[float, Optional[chess.Move]]:
+    """Return best eval (from side-to-move POV, pawns) and best move."""
+    info = engine.analyse(board, chess.engine.Limit(depth=depth))
+    mover = board.turn
+    best_eval = score_to_pawns(info["score"], mover) if "score" in info else 0.0
+    pv = info.get("pv") or []
+    best_move = pv[0] if pv else None
+    return best_eval, best_move
+
+
+def classify_quality(cp_loss: float) -> str:
+    """Simple review label from centipawn loss converted to pawns."""
+    if cp_loss <= 0.15:
+        return "best"
+    if cp_loss <= 0.60:
+        return "good"
+    if cp_loss <= 1.20:
+        return "inaccuracy"
+    if cp_loss <= 2.50:
+        return "mistake"
+    return "blunder"
 
 def extract_game_id(site_url: str) -> str:
     """Extract game ID from Chess.com or Lichess URL."""
@@ -160,782 +200,506 @@ def generate_lichess_import_link(pgn: str) -> str:
     return "https://lichess.org/paste"
 
 def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""):
-    """Generate an interactive HTML report with embedded chessboard."""
-    
+    """Generate a minimal, board-first review UI with move quality and best-move arrows."""
+
+    payload = []
+    for r in rows:
+        payload.append({
+            "key": r.key,
+            "date": r.date,
+            "white": r.white,
+            "black": r.black,
+            "result": r.result,
+            "time_control": r.time_control,
+            "game_id": r.game_id,
+            "review_moves": [
+                {
+                    "ply": m.ply,
+                    "san": m.san,
+                    "uci": m.uci,
+                    "fen_before": m.fen_before,
+                    "fen_after": m.fen_after,
+                    "eval_before": m.eval_before,
+                    "eval_after": m.eval_after,
+                    "best_uci": m.best_uci,
+                    "best_san": m.best_san,
+                    "cp_loss": m.cp_loss,
+                    "quality": m.quality,
+                    "is_brilliant": m.is_brilliant,
+                }
+                for m in r.review_moves
+            ],
+        })
+
     html_content = '''<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brilliant Moves Analysis</title>
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
-    <style>
-        * { box-sizing: border-box; }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0; padding: 20px; 
-            background: #1a1a2e; color: #eee;
-        }
-        h1 { color: #ffd700; text-align: center; }
-        .stats { text-align: center; margin-bottom: 20px; color: #aaa; }
-        .container { display: flex; gap: 20px; flex-wrap: wrap; }
-        .games-list { 
-            flex: 1; min-width: 300px; max-width: 400px;
-            max-height: 80vh; overflow-y: auto;
-            background: #16213e; border-radius: 8px; padding: 10px;
-        }
-        .game-card {
-            background: #1f4068; border-radius: 8px; padding: 12px; margin-bottom: 10px;
-            cursor: pointer; transition: all 0.2s;
-            border-left: 4px solid transparent;
-        }
-        .game-card:hover { background: #2a5298; }
-        .game-card.selected { border-left-color: #ffd700; background: #2a5298; }
-        .game-card .header { display: flex; justify-content: space-between; margin-bottom: 8px; }
-        .game-card .players { font-weight: bold; }
-        .game-card .brilliant-count { 
-            background: #ffd700; color: #000; padding: 2px 8px; 
-            border-radius: 12px; font-weight: bold;
-        }
-        .game-card .meta { font-size: 12px; color: #aaa; }
-        .game-card .moves { 
-            margin-top: 8px; font-size: 13px; 
-            background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px;
-        }
-        .game-card .move-link {
-            display: inline-block; margin: 2px 4px; padding: 2px 6px;
-            background: #ffd700; color: #000; border-radius: 4px;
-            text-decoration: none; font-weight: bold; cursor: pointer;
-        }
-        .game-card .move-link:hover { background: #ffed4a; }
-        
-        .analysis-panel {
-            flex: 2; min-width: 500px;
-            background: #16213e; border-radius: 8px; padding: 20px;
-        }
-        #board-container { width: 100%; max-width: 500px; margin: 0 auto; }
-        #board { width: 100%; }
-        .controls { 
-            display: flex; justify-content: center; gap: 10px; 
-            margin: 15px 0; flex-wrap: wrap;
-        }
-        .controls button {
-            padding: 10px 20px; border: none; border-radius: 6px;
-            background: #1f4068; color: #fff; cursor: pointer;
-            font-size: 16px; transition: background 0.2s;
-        }
-        .controls button:hover { background: #2a5298; }
-        .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
-        
-        .move-info {
-            text-align: center; margin: 15px 0; padding: 15px;
-            background: rgba(255,215,0,0.1); border-radius: 8px;
-        }
-        .move-info .current-move { font-size: 24px; font-weight: bold; color: #fff; }
-        .move-info .current-move.brilliant { color: #ffd700; }
-        .move-info .current-move.brilliant::before { content: '✨ '; }
-        .move-info .current-move.brilliant::after { content: ' ✨'; }
-        .move-info .fen { font-size: 11px; color: #666; word-break: break-all; margin-top: 10px; }
-        
-        /* Evaluation Bar */
-        .eval-container {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 15px 0;
-            padding: 10px;
-            background: rgba(0,0,0,0.3);
-            border-radius: 8px;
-        }
-        .eval-bar {
-            flex: 1;
-            height: 24px;
-            background: #333;
-            border-radius: 4px;
-            overflow: hidden;
-            position: relative;
-        }
-        .eval-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #fff 0%, #fff 100%);
-            width: 50%;
-            transition: width 0.3s ease;
-            position: relative;
-        }
-        .eval-bar-fill::after {
-            content: '';
-            position: absolute;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            width: 3px;
-            background: #ffd700;
-        }
-        .eval-bar-black {
-            position: absolute;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            background: #333;
-            transition: width 0.3s ease;
-        }
-        .eval-value {
-            min-width: 60px;
-            text-align: center;
-            font-weight: bold;
-            font-size: 16px;
-            padding: 4px 8px;
-            border-radius: 4px;
-        }
-        .eval-value.white-winning { background: #fff; color: #000; }
-        .eval-value.black-winning { background: #333; color: #fff; }
-        .eval-value.equal { background: #666; color: #fff; }
-        .eval-value.mate { background: #ffd700; color: #000; }
-        
-        /* NEW: Brilliant moves panel */
-        .brilliant-panel {
-            background: rgba(255,215,0,0.15); border: 2px solid #ffd700;
-            border-radius: 8px; padding: 15px; margin: 15px 0;
-        }
-        .brilliant-panel h3 { 
-            margin: 0 0 10px 0; color: #ffd700; font-size: 16px;
-        }
-        .brilliant-panel .brilliant-list {
-            display: flex; flex-wrap: wrap; gap: 8px;
-        }
-        .brilliant-panel .brilliant-move-btn {
-            background: #ffd700; color: #000; border: none;
-            padding: 8px 14px; border-radius: 6px; cursor: pointer;
-            font-weight: bold; font-size: 14px; transition: all 0.2s;
-        }
-        .brilliant-panel .brilliant-move-btn:hover { 
-            background: #ffed4a; transform: scale(1.05); 
-        }
-        .brilliant-panel .brilliant-move-btn.active {
-            outline: 3px solid #fff; transform: scale(1.1);
-        }
-        .brilliant-panel .no-brilliant {
-            color: #888; font-style: italic;
-        }
-        
-        /* NEW: Move list with highlights */
-        .move-list {
-            background: rgba(0,0,0,0.3); border-radius: 8px;
-            padding: 10px; margin: 15px 0; max-height: 150px;
-            overflow-y: auto; font-family: monospace; font-size: 13px;
-            line-height: 1.8;
-        }
-        .move-list .move {
-            display: inline-block; padding: 2px 6px; margin: 1px;
-            border-radius: 4px; cursor: pointer; transition: background 0.2s;
-        }
-        .move-list .move:hover { background: rgba(255,255,255,0.2); }
-        .move-list .move.current { background: #2a5298; }
-        .move-list .move.brilliant { 
-            background: #ffd700; color: #000; font-weight: bold;
-        }
-        .move-list .move.brilliant.current {
-            outline: 2px solid #fff;
-        }
-        .move-list .move-number { color: #888; margin-right: 2px; }
-        
-        .external-links { 
-            display: flex; gap: 10px; justify-content: center; 
-            margin-top: 15px; flex-wrap: wrap;
-        }
-        .external-links a {
-            padding: 8px 16px; border-radius: 6px; text-decoration: none;
-            font-weight: bold; transition: opacity 0.2s;
-        }
-        .external-links a:hover { opacity: 0.8; }
-        .external-links .chesscom { background: #769656; color: white; }
-        .external-links .lichess { background: #b58863; color: white; }
-        
-        .pgn-display {
-            margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3);
-            border-radius: 8px; font-family: monospace; font-size: 12px;
-            max-height: 150px; overflow-y: auto; white-space: pre-wrap;
-        }
-        
-        /* Player filter controls */
-        .player-filter {
-            display: flex; align-items: center; gap: 10px;
-            margin: 15px 0; padding: 10px 15px;
-            background: rgba(0,0,0,0.3); border-radius: 8px;
-            flex-wrap: wrap; justify-content: center;
-        }
-        .player-filter label {
-            font-weight: bold; color: #ffd700;
-        }
-        .player-filter #player-filter-buttons {
-            display: flex; gap: 10px; flex-wrap: wrap;
-        }
-        .player-filter .filter-btn {
-            padding: 8px 16px; border: 2px solid #444;
-            background: #1f4068; color: #fff; border-radius: 6px;
-            cursor: pointer; font-size: 14px; transition: all 0.2s;
-        }
-        .player-filter .filter-btn:hover {
-            background: #2a5298; border-color: #666;
-        }
-        .player-filter .filter-btn.active {
-            background: #ffd700; color: #000; border-color: #ffd700;
-            font-weight: bold;
-        }
-        
-        @media (max-width: 900px) {
-            .container { flex-direction: column; }
-            .games-list { max-width: 100%; max-height: 300px; }
-            .analysis-panel { min-width: auto; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Review</title>
+  <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+  <style>
+    :root {
+      --bg: #101316;
+      --panel: #171c21;
+      --muted: #9ba5b0;
+      --text: #e9eef3;
+      --accent: #3ec7ff;
+      --good: #40d887;
+      --inacc: #f4c542;
+      --mistake: #ff8a3d;
+      --blunder: #ff5f6d;
+      --brilliant: #62f5ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #1b2530 0%, #101316 45%, #0d1013 100%);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 30px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    #game-select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid #2b343d;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .board-wrap {
+      width: min(92vw, 680px);
+      margin: 0 auto;
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #28313a;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    #board {
+      width: 100%;
+    }
+
+    #arrow-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .status {
+      width: min(92vw, 680px);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(23, 28, 33, 0.92);
+      border: 1px solid #28313a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .move-label {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #0b0f12;
+    }
+
+    .pill.best { background: var(--good); }
+    .pill.good { background: #80f7b4; }
+    .pill.inaccuracy { background: var(--inacc); }
+    .pill.mistake { background: var(--mistake); }
+    .pill.blunder { background: var(--blunder); color: #fff; }
+    .pill.brilliant { background: var(--brilliant); }
+    .pill.start { background: #5a6570; color: #fff; }
+
+    .eval {
+      width: min(92vw, 680px);
+      margin: 0 auto;
+      background: rgba(16, 21, 26, 0.95);
+      border: 1px solid #25303a;
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 0 26px rgba(62, 199, 255, 0.12) inset;
+    }
+
+    .eval-track {
+      height: 20px;
+      background: linear-gradient(90deg, #1b1f24 0%, #1b1f24 50%, #f0f5f8 50%, #f0f5f8 100%);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #33414d;
+    }
+
+    .eval-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, rgba(62,199,255,0.28), rgba(62,199,255,0.95));
+      transition: width 180ms ease;
+      box-shadow: 0 0 14px rgba(62,199,255,0.6);
+    }
+
+    .eval-text {
+      margin-top: 6px;
+      text-align: center;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .controls {
+      width: min(92vw, 680px);
+      margin: 0 auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button {
+      background: #202830;
+      color: var(--text);
+      border: 1px solid #31404d;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      min-width: 52px;
+    }
+
+    button:hover { background: #28323c; }
+
+    #timeline {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .moves-strip {
+      width: min(92vw, 680px);
+      margin: 0 auto;
+      background: rgba(23, 28, 33, 0.92);
+      border: 1px solid #28313a;
+      border-radius: 12px;
+      padding: 10px;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+    }
+
+    .m {
+      display: inline-block;
+      margin: 0 4px 4px 0;
+      padding: 3px 7px;
+      border-radius: 8px;
+      border: 1px solid #2e3944;
+      color: #c8d1da;
+      cursor: pointer;
+    }
+
+    .m.current { background: #324454; color: #fff; }
+    .m.best { border-color: var(--good); }
+    .m.good { border-color: #70d3a3; }
+    .m.inaccuracy { border-color: var(--inacc); }
+    .m.mistake { border-color: var(--mistake); }
+    .m.blunder { border-color: var(--blunder); }
+    .m.brilliant { box-shadow: 0 0 0 1px var(--brilliant) inset; }
+  </style>
 </head>
 <body>
-    <h1>♟️ Brilliant Moves Analysis</h1>
-    <div class="stats">
-        <span id="total-games">0</span> games analyzed | 
-        <span id="brilliant-games">0</span> games with brilliant moves |
-        <span id="total-brilliant">0</span> total brilliant candidates
-    </div>
-    
-    <div class="container">
-        <div class="games-list" id="games-list"></div>
-        
-        <div class="analysis-panel">
-            <div id="board-container">
-                <div id="board"></div>
-            </div>
-            
-            <div class="controls">
-                <button id="btn-start" title="Start">⏮</button>
-                <button id="btn-prev" title="Previous">◀</button>
-                <button id="btn-next" title="Next">▶</button>
-                <button id="btn-end" title="End">⏭</button>
-                <button id="btn-flip" title="Flip Board">🔄</button>
-                <button id="btn-prev-brilliant" title="Previous Brilliant">⏮✨</button>
-                <button id="btn-next-brilliant" title="Next Brilliant">✨⏭</button>
-            </div>
-            
-            <!-- Evaluation Bar -->
-            <div class="eval-container">
-                <span style="color:#fff;font-weight:bold;">⬜</span>
-                <div class="eval-bar">
-                    <div class="eval-bar-fill" id="eval-bar-fill"></div>
-                </div>
-                <span style="color:#333;font-weight:bold;">⬛</span>
-                <div class="eval-value equal" id="eval-value">0.0</div>
-            </div>
-            
-            <div class="move-info">
-                <div class="current-move" id="current-move">Select a game</div>
-                <div id="move-number"></div>
-                <div class="fen" id="current-fen"></div>
-            </div>
-            
-            <!-- Player filter for brilliant moves -->
-            <div class="player-filter">
-                <label>Show brilliant moves for:</label>
-                <button class="filter-btn active" data-filter="all">All Players</button>
-                <div id="player-filter-buttons"></div>
-            </div>
-            
-            <!-- NEW: Brilliant moves quick-jump panel -->
-            <div class="brilliant-panel">
-                <h3>✨ Brilliant Moves in This Game</h3>
-                <div class="brilliant-list" id="brilliant-list">
-                    <span class="no-brilliant">Select a game to see brilliant moves</span>
-                </div>
-            </div>
-            
-            <!-- NEW: Full move list with brilliant highlights -->
-            <div class="move-list" id="move-list"></div>
-            
-            <div class="external-links" id="external-links"></div>
-            
-            <div class="pgn-display" id="pgn-display">
-                Select a game from the list to view its PGN and analyze moves.
-            </div>
-        </div>
+  <div class="app">
+    <div class="top">
+      <select id="game-select"></select>
+      <span id="game-meta"></span>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <script>
-        const GAMES_DATA = ''' + json.dumps([{
-            'key': r.key,
-            'date': r.date,
-            'white': r.white,
-            'black': r.black,
-            'result': r.result,
-            'time_control': r.time_control,
-            'brilliant_count': r.brilliant_count,
-            'brilliant_moves': [{'san': m.san, 'ply': m.ply, 'fen_before': m.fen_before, 'fen_after': m.fen_after, 'uci': m.uci, 'eval_before': getattr(m, 'eval_before', 0), 'eval_after': getattr(m, 'eval_after', 0)} for m in r.brilliant_moves],
-            'pgn': r.pgn_text,
-            'site': r.site,
-            'game_id': r.game_id,
-        } for r in rows], indent=2) + ''';
-        
-        const PLAYER_FILTER = ''' + json.dumps(player.lower() if player else "") + ''';
-        
-        let board = null;
-        let game = new Chess();
-        let currentGame = null;
-        let moveHistory = [];
-        let currentMoveIndex = -1;
-        let orientation = 'white';
-        let brilliantPlies = new Set();
-        let brilliantEvals = {};  // Map of ply -> {before, after}
-        let playerFilter = 'all';  // 'all', or a specific username
-        
-        function initBoard() {
-            board = Chessboard('board', {
-                position: 'start',
-                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-                moveSpeed: 300,
-                snapbackSpeed: 300,
-                snapSpeed: 100
-            });
-            $(window).resize(() => board.resize());
-        }
-        
-        function renderGamesList() {
-            const container = document.getElementById('games-list');
-            container.innerHTML = '';
-            
-            // Debug info
-            console.log('GAMES_DATA loaded:', GAMES_DATA.length, 'games');
-            if (GAMES_DATA.length > 0) {
-                console.log('First game:', GAMES_DATA[0]);
-            }
-            
-            if (GAMES_DATA.length === 0) {
-                container.innerHTML = '<div style="padding: 20px; color: #aaa; text-align: center;">No games found. Make sure the analysis completed successfully and found games with brilliant moves.</div>';
-                return;
-            }
-            
-            let totalBrilliant = 0;
-            GAMES_DATA.forEach((g, idx) => {
-                totalBrilliant += g.brilliant_count;
-                
-                const card = document.createElement('div');
-                card.className = 'game-card';
-                card.dataset.index = idx;
-                
-                const movesHtml = g.brilliant_moves.map((m, mi) => 
-                    `<span class="move-link" data-game="${idx}" data-move="${mi}">${m.san}</span>`
-                ).join(' ');
-                
-                card.innerHTML = `
-                    <div class="header">
-                        <span class="players">${g.white} vs ${g.black}</span>
-                        <span class="brilliant-count">✨ ${g.brilliant_count}</span>
-                    </div>
-                    <div class="meta">${g.date} | ${g.result} | ${g.time_control || '-'}</div>
-                    ${movesHtml ? `<div class="moves">Brilliant: ${movesHtml}</div>` : ''}
-                `;
-                
-                card.addEventListener('click', (e) => {
-                    if (!e.target.classList.contains('move-link')) {
-                        selectGame(idx);
-                    }
-                });
-                
-                container.appendChild(card);
-            });
-            
-            document.getElementById('total-games').textContent = GAMES_DATA.length;
-            document.getElementById('brilliant-games').textContent = GAMES_DATA.filter(g => g.brilliant_count > 0).length;
-            document.getElementById('total-brilliant').textContent = totalBrilliant;
-            
-            document.querySelectorAll('.move-link').forEach(el => {
-                el.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const gameIdx = parseInt(e.target.dataset.game);
-                    const moveIdx = parseInt(e.target.dataset.move);
-                    selectGame(gameIdx);
-                    const bm = GAMES_DATA[gameIdx].brilliant_moves[moveIdx];
-                    // Use animation to show the brilliant move
-                    setTimeout(() => {
-                        showBrilliantMoveWithAnimation(bm.ply, bm.uci);
-                    }, 100);
-                });
-            });
-        }
-        
-        function selectGame(idx) {
-            currentGame = GAMES_DATA[idx];
-            
-            document.querySelectorAll('.game-card').forEach((c, i) => {
-                c.classList.toggle('selected', i === idx);
-            });
-            
-            // Update player filter buttons for this game
-            updatePlayerFilterButtons();
-            
-            // Apply filter and build brilliant plies set
-            updateFilteredBrilliantMoves();
-            
-            // Parse PGN and build move history
-            game = new Chess();
-            moveHistory = [{fen: game.fen(), san: 'Start'}];
-            
-            if (currentGame.pgn) {
-                game.load_pgn(currentGame.pgn);
-                const moves = game.history({verbose: true});
-                game.reset();
-                
-                moves.forEach(m => {
-                    game.move(m);
-                    moveHistory.push({fen: game.fen(), san: m.san, from: m.from, to: m.to});
-                });
-            }
-            
-            currentMoveIndex = moveHistory.length - 1;
-            updateBoard();
-            updateEvalBar();
-            updateBrilliantPanel();
-            updateMoveList();
-            updatePgnDisplay();
-            updateExternalLinks();
-        }
-        
-        function getFilteredBrilliantMoves() {
-            if (!currentGame) return [];
-            
-            return currentGame.brilliant_moves.filter(m => {
-                if (playerFilter === 'all') return true;
-                
-                // Odd ply = White's move (1, 3, 5...), Even ply = Black's move (2, 4, 6...)
-                const isWhiteMove = m.ply % 2 === 1;
-                const movingPlayer = isWhiteMove ? currentGame.white : currentGame.black;
-                
-                // Filter by username (case-insensitive)
-                return movingPlayer.toLowerCase().includes(playerFilter.toLowerCase());
-            });
-        }
-        
-        function updateFilteredBrilliantMoves() {
-            const filteredMoves = getFilteredBrilliantMoves();
-            
-            brilliantPlies = new Set(filteredMoves.map(m => m.ply));
-            brilliantEvals = {};
-            filteredMoves.forEach(m => {
-                brilliantEvals[m.ply] = { before: m.eval_before || 0, after: m.eval_after || 0 };
-            });
-        }
-        
-        function updatePlayerFilterButtons() {
-            const container = document.getElementById('player-filter-buttons');
-            if (!currentGame) {
-                container.innerHTML = '';
-                return;
-            }
-            
-            // Get unique player names
-            const players = [currentGame.white, currentGame.black];
-            
-            container.innerHTML = players.map(p => 
-                `<button class="filter-btn${playerFilter === p.toLowerCase() ? ' active' : ''}" data-filter="${p.toLowerCase()}">${p}</button>`
-            ).join('');
-            
-            // Update "All" button active state
-            const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
-            if (allBtn) {
-                allBtn.classList.toggle('active', playerFilter === 'all');
-            }
-            
-            // Add click handlers for new buttons
-            container.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.addEventListener('click', handlePlayerFilterClick);
-            });
-        }
-        
-        function handlePlayerFilterClick(e) {
-            const btn = e.target.closest('.filter-btn');
-            if (!btn) return;
-            
-            // Update active state
-            document.querySelectorAll('.player-filter .filter-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            
-            // Update filter and refresh displays
-            playerFilter = btn.dataset.filter;
-            updateFilteredBrilliantMoves();
-            updateBrilliantPanel();
-            updateMoveList();
-        }
-        
-        function goToMove(ply) {
-            if (ply >= 0 && ply < moveHistory.length) {
-                currentMoveIndex = ply;
-                updateBoard();
-                updateEvalBar();
-                updateMoveList();
-                updateExternalLinks();
-            }
-        }
-        
-        function goToNextBrilliant() {
-            const sortedPlies = [...brilliantPlies].sort((a,b) => a - b);
-            const next = sortedPlies.find(p => p > currentMoveIndex);
-            if (next !== undefined) goToMove(next);
-        }
-        
-        function goToPrevBrilliant() {
-            const sortedPlies = [...brilliantPlies].sort((a,b) => b - a);
-            const prev = sortedPlies.find(p => p < currentMoveIndex);
-            if (prev !== undefined) goToMove(prev);
-        }
-        
-        function updateEvalBar() {
-            const evalBarFill = document.getElementById('eval-bar-fill');
-            const evalValue = document.getElementById('eval-value');
-            
-            // Get eval for current position
-            let evalScore = 0;
-            
-            // Check if current move is a brilliant move with eval data
-            if (brilliantEvals[currentMoveIndex]) {
-                evalScore = brilliantEvals[currentMoveIndex].after;
-            } else if (brilliantEvals[currentMoveIndex - 1]) {
-                // Use previous brilliant move's "after" as baseline
-                evalScore = brilliantEvals[currentMoveIndex - 1].after;
-            } else {
-                // Find nearest brilliant move for reference
-                const sortedPlies = Object.keys(brilliantEvals).map(Number).sort((a,b) => a - b);
-                const nearestPly = sortedPlies.find(p => p <= currentMoveIndex);
-                if (nearestPly !== undefined) {
-                    evalScore = brilliantEvals[nearestPly].after;
-                }
-            }
-            
-            // Convert eval to bar percentage (clamped between -10 and +10)
-            const clampedEval = Math.max(-10, Math.min(10, evalScore));
-            const percentage = 50 + (clampedEval * 5); // -10 = 0%, 0 = 50%, +10 = 100%
-            
-            evalBarFill.style.width = percentage + '%';
-            
-            // Format eval display
-            let evalText;
-            if (Math.abs(evalScore) >= 100) {
-                evalText = evalScore > 0 ? 'M+' : 'M-';
-                evalValue.className = 'eval-value mate';
-            } else {
-                evalText = (evalScore >= 0 ? '+' : '') + evalScore.toFixed(1);
-                if (evalScore > 0.5) {
-                    evalValue.className = 'eval-value white-winning';
-                } else if (evalScore < -0.5) {
-                    evalValue.className = 'eval-value black-winning';
-                } else {
-                    evalValue.className = 'eval-value equal';
-                }
-            }
-            evalValue.textContent = evalText;
-        }
-        
-        function updateBoard() {
-            if (currentMoveIndex >= 0 && currentMoveIndex < moveHistory.length) {
-                const pos = moveHistory[currentMoveIndex];
-                board.position(pos.fen);
-                
-                const moveNum = Math.floor((currentMoveIndex + 1) / 2);
-                const isWhite = currentMoveIndex % 2 === 1;
-                const moveText = currentMoveIndex === 0 ? 'Starting position' : 
-                    `${moveNum}${isWhite ? '.' : '...'} ${pos.san}`;
-                
-                const moveEl = document.getElementById('current-move');
-                moveEl.textContent = moveText;
-                document.getElementById('move-number').textContent = `Move ${currentMoveIndex} of ${moveHistory.length - 1}`;
-                document.getElementById('current-fen').textContent = pos.fen;
-                
-                // Highlight if brilliant
-                const isBrilliant = brilliantPlies.has(currentMoveIndex);
-                moveEl.classList.toggle('brilliant', isBrilliant);
-            }
-        }
-        
-        function updateBrilliantPanel() {
-            const container = document.getElementById('brilliant-list');
-            const filteredMoves = getFilteredBrilliantMoves();
-            
-            if (!currentGame || filteredMoves.length === 0) {
-                const msg = currentGame ? 'No brilliant moves for selected player(s)' : 'Select a game to see brilliant moves';
-                container.innerHTML = `<span class="no-brilliant">${msg}</span>`;
-                return;
-            }
-            
-            container.innerHTML = filteredMoves.map((m, i) => {
-                const isWhite = m.ply % 2 === 1;
-                const colorIcon = isWhite ? '⬜' : '⬛';
-                return `<button class="brilliant-move-btn" data-ply="${m.ply}" data-uci="${m.uci}">${colorIcon} ${m.san}</button>`;
-            }).join('');
-            
-            container.querySelectorAll('.brilliant-move-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const ply = parseInt(btn.dataset.ply);
-                    const uci = btn.dataset.uci;
-                    showBrilliantMoveWithAnimation(ply, uci);
-                });
-            });
-        }
-        
-        function showBrilliantMoveWithAnimation(ply, uci) {
-            // First go to the position BEFORE the brilliant move
-            const beforePly = ply - 1;
-            if (beforePly >= 0) {
-                goToMove(beforePly);
-                
-                // Highlight the button as active
-                document.querySelectorAll('.brilliant-move-btn').forEach(b => b.classList.remove('active'));
-                const activeBtn = document.querySelector(`.brilliant-move-btn[data-ply="${ply}"]`);
-                if (activeBtn) activeBtn.classList.add('active');
-                
-                // After a short delay, animate the brilliant move
-                setTimeout(() => {
-                    if (uci && uci.length >= 4) {
-                        const from = uci.substring(0, 2);
-                        const to = uci.substring(2, 4);
-                        
-                        // Animate the piece moving
-                        board.move(from + '-' + to);
-                        
-                        // Update internal state to the position after the move
-                        currentMoveIndex = ply;
-                        updateEvalBar();
-                        updateMoveList();
-                        updateExternalLinks();
-                        
-                        // Update move display
-                        const pos = moveHistory[ply];
-                        const moveNum = Math.floor((ply + 1) / 2);
-                        const isWhite = ply % 2 === 1;
-                        const moveText = `${moveNum}${isWhite ? '.' : '...'} ${pos.san}`;
-                        
-                        const moveEl = document.getElementById('current-move');
-                        moveEl.textContent = moveText;
-                        moveEl.classList.add('brilliant');
-                        document.getElementById('move-number').textContent = `Move ${ply} of ${moveHistory.length - 1}`;
-                        document.getElementById('current-fen').textContent = pos.fen;
-                    } else {
-                        // Fallback: just go to the move
-                        goToMove(ply);
-                    }
-                }, 400);
-            } else {
-                // If there's no "before" position, just go to the move
-                goToMove(ply);
-            }
-        }
-        
-        function updateMoveList() {
-            const container = document.getElementById('move-list');
-            if (!currentGame || moveHistory.length <= 1) {
-                container.innerHTML = '<span style="color:#888">No moves</span>';
-                return;
-            }
-            
-            let html = '';
-            for (let i = 1; i < moveHistory.length; i++) {
-                const m = moveHistory[i];
-                const isWhite = i % 2 === 1;
-                const moveNum = Math.floor((i + 1) / 2);
-                
-                if (isWhite) {
-                    html += `<span class="move-number">${moveNum}.</span>`;
-                }
-                
-                const isBrilliant = brilliantPlies.has(i);
-                const isCurrent = i === currentMoveIndex;
-                const classes = ['move'];
-                if (isBrilliant) classes.push('brilliant');
-                if (isCurrent) classes.push('current');
-                
-                html += `<span class="${classes.join(' ')}" data-ply="${i}">${m.san}${isBrilliant ? '!!' : ''}</span> `;
-            }
-            
-            container.innerHTML = html;
-            
-            container.querySelectorAll('.move').forEach(el => {
-                el.addEventListener('click', () => {
-                    goToMove(parseInt(el.dataset.ply));
-                });
-            });
-            
-            // Scroll current move into view
-            const currentEl = container.querySelector('.move.current');
-            if (currentEl) currentEl.scrollIntoView({block: 'nearest'});
-        }
-        
-        function updatePgnDisplay() {
-            const container = document.getElementById('pgn-display');
-            if (!currentGame) {
-                container.textContent = 'Select a game to view PGN';
-                return;
-            }
-            container.textContent = currentGame.pgn || 'No PGN available';
-        }
-        
-        function updateExternalLinks() {
-            const container = document.getElementById('external-links');
-            if (!currentGame) {
-                container.innerHTML = '';
-                return;
-            }
-            
-            const currentFen = moveHistory[currentMoveIndex]?.fen || '';
-            const encodedFen = encodeURIComponent(currentFen);
-            
-            let html = '';
-            
-            if (currentGame.game_id) {
-                const ply = currentMoveIndex > 0 ? currentMoveIndex : '';
-                const chesscomUrl = `https://www.chess.com/analysis/game/live/${currentGame.game_id}${ply ? '?tab=analysis&move=' + ply : ''}`;
-                html += `<a href="${chesscomUrl}" target="_blank" class="chesscom">Open in Chess.com</a>`;
-            }
-            
-            html += `<a href="https://lichess.org/analysis/${encodedFen}" target="_blank" class="lichess">Analyze on Lichess</a>`;
-            
-            container.innerHTML = html;
-        }
-        
-        // Controls
-        document.getElementById('btn-start').addEventListener('click', () => goToMove(0));
-        document.getElementById('btn-prev').addEventListener('click', () => goToMove(currentMoveIndex - 1));
-        document.getElementById('btn-next').addEventListener('click', () => goToMove(currentMoveIndex + 1));
-        document.getElementById('btn-end').addEventListener('click', () => goToMove(moveHistory.length - 1));
-        document.getElementById('btn-flip').addEventListener('click', () => {
-            orientation = orientation === 'white' ? 'black' : 'white';
-            board.orientation(orientation);
-        });
-        document.getElementById('btn-prev-brilliant').addEventListener('click', goToPrevBrilliant);
-        document.getElementById('btn-next-brilliant').addEventListener('click', goToNextBrilliant);
-        
-        // Player filter - attach handler to the "All" button
-        document.querySelector('.filter-btn[data-filter="all"]').addEventListener('click', handlePlayerFilterClick);
-        
-        // Initialize with PLAYER_FILTER if provided
-        if (PLAYER_FILTER) {
-            playerFilter = PLAYER_FILTER;
-            // Update the "All" button state
-            document.querySelector('.filter-btn[data-filter="all"]').classList.remove('active');
-        }
-        
-        // Keyboard navigation
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft') goToMove(currentMoveIndex - 1);
-            if (e.key === 'ArrowRight') goToMove(currentMoveIndex + 1);
-            if (e.key === 'Home') goToMove(0);
-            if (e.key === 'End') goToMove(moveHistory.length - 1);
-            if (e.key === 'b' || e.key === 'B') goToNextBrilliant();
-            if (e.key === 'v' || e.key === 'V') goToPrevBrilliant();
-        });
-        
-        // Init
-        initBoard();
-        renderGamesList();
-        if (GAMES_DATA.length > 0) selectGame(0);
-    </script>
+    <div class="board-wrap" id="board-wrap">
+      <div id="board"></div>
+      <svg id="arrow-layer"></svg>
+    </div>
+
+    <div class="status">
+      <div class="move-label" id="move-label">Start</div>
+      <div class="pill start" id="quality-pill">START</div>
+    </div>
+
+    <div class="eval">
+      <div class="eval-track"><div class="eval-fill" id="eval-fill"></div></div>
+      <div class="eval-text" id="eval-text">0.0</div>
+    </div>
+
+    <div class="controls">
+      <div class="btn-row">
+        <button id="btn-start">⏮</button>
+        <button id="btn-prev">◀</button>
+        <button id="btn-next">▶</button>
+        <button id="btn-end">⏭</button>
+        <button id="btn-flip">↺</button>
+      </div>
+      <input id="timeline" type="range" min="0" max="0" value="0" />
+    </div>
+
+    <div class="moves-strip" id="moves-strip"></div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+  <script>
+    const GAMES = ''' + json.dumps(payload, ensure_ascii=False) + ''';
+
+    let board;
+    let orientation = "white";
+    let currentGame = null;
+    let currentPly = 0;
+    let moveHistory = [{ fen: "start", san: "Start" }];
+    let reviewByPly = {};
+
+    const qualityMap = {
+      start: { label: "START", cls: "start" },
+      best: { label: "BEST", cls: "best" },
+      good: { label: "GOOD", cls: "good" },
+      inaccuracy: { label: "INACCURACY", cls: "inaccuracy" },
+      mistake: { label: "MISTAKE", cls: "mistake" },
+      blunder: { label: "BLUNDER", cls: "blunder" },
+      brilliant: { label: "BRILLIANT", cls: "brilliant" },
+    };
+
+    function initBoard() {
+      board = Chessboard("board", {
+        position: "start",
+        pieceTheme: "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png",
+        moveSpeed: 140,
+        snapbackSpeed: 120,
+        snapSpeed: 80,
+      });
+      $(window).on("resize", () => {
+        board.resize();
+        drawOverlays();
+      });
+    }
+
+    function moveNo(ply) {
+      if (ply <= 0) return "";
+      const n = Math.floor((ply + 1) / 2);
+      return ply % 2 === 1 ? `${n}.` : `${n}...`;
+    }
+
+    function populateGames() {
+      const select = document.getElementById("game-select");
+      select.innerHTML = "";
+      GAMES.forEach((g, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${g.white} vs ${g.black} (${g.date || "?"})`;
+        select.appendChild(opt);
+      });
+      select.addEventListener("change", (e) => loadGame(parseInt(e.target.value, 10)));
+      if (GAMES.length <= 1) select.style.display = "none";
+    }
+
+    function loadGame(idx) {
+      currentGame = GAMES[idx];
+      reviewByPly = {};
+      moveHistory = [{ fen: "start", san: "Start" }];
+
+      const moves = (currentGame.review_moves || []).slice().sort((a, b) => a.ply - b.ply);
+      moves.forEach((m) => {
+        moveHistory.push({ fen: m.fen_after, san: m.san, uci: m.uci });
+        reviewByPly[m.ply] = m;
+      });
+
+      currentPly = Math.max(0, moveHistory.length - 1);
+      document.getElementById("timeline").max = String(Math.max(0, moveHistory.length - 1));
+      document.getElementById("timeline").value = String(currentPly);
+
+      document.getElementById("game-meta").textContent = `${currentGame.result || ""} ${currentGame.time_control ? "| " + currentGame.time_control : ""}`;
+      renderMovesStrip();
+      updatePosition();
+    }
+
+    function squareCenter(square, boardSize) {
+      const files = "abcdefgh";
+      const file = files.indexOf(square[0]);
+      const rank = parseInt(square[1], 10) - 1;
+      const sq = boardSize / 8;
+
+      let x;
+      let y;
+      if (orientation === "white") {
+        x = (file + 0.5) * sq;
+        y = ((7 - rank) + 0.5) * sq;
+      } else {
+        x = ((7 - file) + 0.5) * sq;
+        y = (rank + 0.5) * sq;
+      }
+      return { x, y };
+    }
+
+    function drawArrow(svg, from, to, color, width) {
+      if (!from || !to || from.length < 2 || to.length < 2) return;
+      const size = document.getElementById("board").offsetWidth;
+      const a = squareCenter(from, size);
+      const b = squareCenter(to, size);
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", String(width));
+      line.setAttribute("stroke-linecap", "round");
+      line.setAttribute("marker-end", "url(#arrowhead)");
+      line.setAttribute("opacity", "0.88");
+      svg.appendChild(line);
+    }
+
+    function drawOverlays() {
+      const svg = document.getElementById("arrow-layer");
+      const size = document.getElementById("board").offsetWidth;
+      svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#7ef0ff"></polygon>
+          </marker>
+        </defs>
+      `;
+
+      const m = reviewByPly[currentPly];
+      if (!m) return;
+
+      const q = m.is_brilliant ? "brilliant" : (m.quality || "good");
+      const playedColor = q === "blunder" ? "#ff5f6d" : q === "mistake" ? "#ff8a3d" : q === "inaccuracy" ? "#f4c542" : q === "brilliant" ? "#62f5ff" : "#40d887";
+
+      if (m.uci && m.uci.length >= 4) {
+        drawArrow(svg, m.uci.slice(0, 2), m.uci.slice(2, 4), playedColor, 8);
+      }
+      if (m.best_uci && m.best_uci.length >= 4) {
+        drawArrow(svg, m.best_uci.slice(0, 2), m.best_uci.slice(2, 4), "#7ef0ff", 6);
+      }
+    }
+
+    function updateEval(evalScore) {
+      const val = Number.isFinite(evalScore) ? evalScore : 0.0;
+      const clamped = Math.max(-8, Math.min(8, val));
+      const pct = 50 + clamped * 6.25;
+      document.getElementById("eval-fill").style.width = `${pct}%`;
+      document.getElementById("eval-text").textContent = `${val >= 0 ? "+" : ""}${val.toFixed(1)}`;
+    }
+
+    function updateStatus() {
+      const lbl = document.getElementById("move-label");
+      const pill = document.getElementById("quality-pill");
+
+      if (currentPly === 0) {
+        lbl.textContent = "Start";
+        pill.className = "pill start";
+        pill.textContent = "START";
+        updateEval(0);
+        return;
+      }
+
+      const mv = moveHistory[currentPly];
+      const review = reviewByPly[currentPly];
+      lbl.textContent = `${moveNo(currentPly)} ${mv.san}`;
+
+      const qualityKey = review && review.is_brilliant ? "brilliant" : (review?.quality || "good");
+      const q = qualityMap[qualityKey] || qualityMap.good;
+      pill.className = `pill ${q.cls}`;
+      pill.textContent = q.label;
+      updateEval(review ? review.eval_after : 0);
+    }
+
+    function renderMovesStrip() {
+      const strip = document.getElementById("moves-strip");
+      let html = "";
+      for (let ply = 1; ply < moveHistory.length; ply++) {
+        const mv = moveHistory[ply];
+        const r = reviewByPly[ply] || {};
+        const baseQuality = r.is_brilliant ? "brilliant" : (r.quality || "good");
+        const cls = ["m", baseQuality, ply === currentPly ? "current" : ""].join(" ").trim();
+        html += `<span class="${cls}" data-ply="${ply}">${moveNo(ply)} ${mv.san}</span>`;
+      }
+      strip.innerHTML = html || "No moves";
+      strip.querySelectorAll(".m").forEach((el) => {
+        el.addEventListener("click", () => goTo(parseInt(el.dataset.ply, 10)));
+      });
+    }
+
+    function updatePosition() {
+      const pos = moveHistory[currentPly];
+      board.position(pos.fen);
+      document.getElementById("timeline").value = String(currentPly);
+      updateStatus();
+      renderMovesStrip();
+      drawOverlays();
+    }
+
+    function goTo(ply) {
+      currentPly = Math.max(0, Math.min(ply, moveHistory.length - 1));
+      updatePosition();
+    }
+
+    function wireControls() {
+      document.getElementById("btn-start").addEventListener("click", () => goTo(0));
+      document.getElementById("btn-prev").addEventListener("click", () => goTo(currentPly - 1));
+      document.getElementById("btn-next").addEventListener("click", () => goTo(currentPly + 1));
+      document.getElementById("btn-end").addEventListener("click", () => goTo(moveHistory.length - 1));
+      document.getElementById("btn-flip").addEventListener("click", () => {
+        orientation = orientation === "white" ? "black" : "white";
+        board.orientation(orientation);
+        drawOverlays();
+      });
+      document.getElementById("timeline").addEventListener("input", (e) => goTo(parseInt(e.target.value, 10)));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") goTo(currentPly - 1);
+        if (e.key === "ArrowRight") goTo(currentPly + 1);
+      });
+    }
+
+    initBoard();
+    populateGames();
+    wireControls();
+    if (GAMES.length > 0) loadGame(0);
+  </script>
 </body>
 </html>'''
     
@@ -994,13 +758,19 @@ def main():
         if key in cache:
             c = cache[key]
             cached_moves = c.get("brilliant_moves_detailed", [])
+            cached_reviews = c.get("review_moves_detailed", [])
             br_moves = []
+            review_moves: List[MoveReview] = []
 
             if cached_moves:
                 if isinstance(cached_moves[0], dict):
                     br_moves = [BrilliantMove(**m) for m in cached_moves]
 
-            if br_moves or c.get("brilliant_count", 0) == 0:
+            if cached_reviews:
+                if isinstance(cached_reviews[0], dict):
+                    review_moves = [MoveReview(**m) for m in cached_reviews]
+
+            if (br_moves or c.get("brilliant_count", 0) == 0) and review_moves:
                 rows.append(GameRow(
                     key=key,
                     date=h.get("Date", ""),
@@ -1015,6 +785,7 @@ def main():
                     pgn_text=pgn_text,
                     site=site,
                     game_id=game_id,
+                    review_moves=review_moves,
                 ))
                 return
 
@@ -1035,6 +806,7 @@ def main():
 
         board = game.board()
         br_moves: List[BrilliantMove] = []
+        review_moves: List[MoveReview] = []
         ply = 0
 
         for move in game.mainline_moves():
@@ -1046,26 +818,45 @@ def main():
             ply += 1
 
             if relevant_color is not None and mover != relevant_color:
-                continue
-
-            if not sacrifice_if_taken(engine, before, board, mover, args.depth, args.sacrifice):
-                continue
-
-            best_before, _ = analyse_position(engine, before, args.depth, args.multipv)
-
-            if best_before >= args.max_winning_before:
-                continue
-
-            info_after = engine.analyse(board, chess.engine.Limit(depth=args.depth))
-            move_score = score_to_pawns(info_after["score"], mover)
-
-            near_best = (best_before - move_score) <= args.max_drop
-            not_bad_after = move_score >= args.min_eval_after
-
-            if near_best and not_bad_after:
+                best_before, best_move = analyse_best_move(engine, before, args.depth)
+                info_after = engine.analyse(board, chess.engine.Limit(depth=args.depth))
+                move_score = score_to_pawns(info_after["score"], mover)
                 eval_before_white = best_before if mover == chess.WHITE else -best_before
                 eval_after_white = move_score if mover == chess.WHITE else -move_score
+                cp_loss = max(0.0, best_before - move_score)
+                best_san = before.san(best_move) if best_move else ""
+                review_moves.append(MoveReview(
+                    ply=ply,
+                    san=uci_to_san_with_move_no(before, move),
+                    uci=move.uci(),
+                    fen_before=fen_before,
+                    fen_after=fen_after,
+                    eval_before=eval_before_white,
+                    eval_after=eval_after_white,
+                    best_uci=best_move.uci() if best_move else "",
+                    best_san=best_san,
+                    cp_loss=cp_loss,
+                    quality=classify_quality(cp_loss),
+                    is_brilliant=False,
+                ))
+                continue
 
+            best_before, best_move = analyse_best_move(engine, before, args.depth)
+            info_after = engine.analyse(board, chess.engine.Limit(depth=args.depth))
+            move_score = score_to_pawns(info_after["score"], mover)
+            eval_before_white = best_before if mover == chess.WHITE else -best_before
+            eval_after_white = move_score if mover == chess.WHITE else -move_score
+            cp_loss = max(0.0, best_before - move_score)
+            best_san = before.san(best_move) if best_move else ""
+
+            is_brilliant = False
+            if sacrifice_if_taken(engine, before, board, mover, args.depth, args.sacrifice):
+                if best_before < args.max_winning_before:
+                    near_best = (best_before - move_score) <= args.max_drop
+                    not_bad_after = move_score >= args.min_eval_after
+                    is_brilliant = near_best and not_bad_after
+
+            if is_brilliant:
                 br_moves.append(BrilliantMove(
                     san=uci_to_san_with_move_no(before, move),
                     ply=ply,
@@ -1075,6 +866,22 @@ def main():
                     eval_before=eval_before_white,
                     eval_after=eval_after_white,
                 ))
+
+            quality = "brilliant" if is_brilliant else classify_quality(cp_loss)
+            review_moves.append(MoveReview(
+                ply=ply,
+                san=uci_to_san_with_move_no(before, move),
+                uci=move.uci(),
+                fen_before=fen_before,
+                fen_after=fen_after,
+                eval_before=eval_before_white,
+                eval_after=eval_after_white,
+                best_uci=best_move.uci() if best_move else "",
+                best_san=best_san,
+                cp_loss=cp_loss,
+                quality=quality,
+                is_brilliant=is_brilliant,
+            ))
 
         row = GameRow(
             key=key,
@@ -1090,6 +897,7 @@ def main():
             pgn_text=pgn_text,
             site=site,
             game_id=game_id,
+            review_moves=review_moves,
         )
         cache[key] = {
             "brilliant_count": row.brilliant_count,
@@ -1104,6 +912,23 @@ def main():
                     "eval_after": m.eval_after,
                 }
                 for m in br_moves
+            ],
+            "review_moves_detailed": [
+                {
+                    "ply": m.ply,
+                    "san": m.san,
+                    "uci": m.uci,
+                    "fen_before": m.fen_before,
+                    "fen_after": m.fen_after,
+                    "eval_before": m.eval_before,
+                    "eval_after": m.eval_after,
+                    "best_uci": m.best_uci,
+                    "best_san": m.best_san,
+                    "cp_loss": m.cp_loss,
+                    "quality": m.quality,
+                    "is_brilliant": m.is_brilliant,
+                }
+                for m in review_moves
             ],
             "ply_count": row.ply_count,
         }
