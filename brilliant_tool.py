@@ -752,19 +752,21 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       const b = squareCenter(to, size);
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const shorten = size / 22;
+      const shorten = size / 18;
       const distance = Math.max(1, Math.hypot(dx, dy));
+      const startX = a.x + (dx / distance) * shorten * 0.35;
+      const startY = a.y + (dy / distance) * shorten * 0.35;
       const endX = b.x - (dx / distance) * shorten;
       const endY = b.y - (dy / distance) * shorten;
-      const headLength = Math.max(7, width * 0.75);
-      const headWidth = Math.max(6, width * 0.55);
+      const headLength = Math.max(8, width * 0.62);
+      const headWidth = Math.max(7, width * 0.48);
       const hx = (dx / distance) * headLength;
       const hy = (dy / distance) * headLength;
       const px = -(dy / distance) * headWidth;
       const py = (dx / distance) * headWidth;
 
       const body = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      body.setAttribute("d", `M ${a.x} ${a.y} L ${endX} ${endY}`);
+      body.setAttribute("d", `M ${startX} ${startY} L ${endX} ${endY}`);
       body.setAttribute("fill", "none");
       body.setAttribute("stroke", color);
       body.setAttribute("stroke-width", String(width));
@@ -807,13 +809,14 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
       if (!m) return;
 
       const q = m.is_brilliant ? "brilliant" : (m.quality || "good");
-      const playedColor = q === "blunder" ? "#ff5f6d" : q === "mistake" ? "#ff8a3d" : q === "inaccuracy" ? "#f4c542" : q === "brilliant" ? "#50E6FF" : q === "great" ? "#81B64C" : "#40d887";
+      const playedColor = q === "blunder" ? "#FA412D" : q === "mistake" ? "#ff8a3d" : q === "inaccuracy" ? "#f7c631" : q === "brilliant" ? "#50E6FF" : q === "great" ? "#81B64C" : "#40d887";
+      const playedWidth = q === "blunder" ? 12 : q === "mistake" ? 11 : q === "inaccuracy" ? 10 : q === "brilliant" ? 10 : 9;
 
       if (m.uci && m.uci.length >= 4) {
-        drawArrow(svg, m.uci.slice(0, 2), m.uci.slice(2, 4), playedColor, 8);
+        drawArrow(svg, m.uci.slice(0, 2), m.uci.slice(2, 4), playedColor, playedWidth);
       }
       if (m.best_uci && m.best_uci.length >= 4) {
-        drawArrow(svg, m.best_uci.slice(0, 2), m.best_uci.slice(2, 4), "#7ef0ff", 7);
+        drawArrow(svg, m.best_uci.slice(0, 2), m.best_uci.slice(2, 4), "#7ef0ff", 8);
       }
 
       const badgeKind = m.is_brilliant ? "brilliant" : (q === "great" ? "great" : q === "best" ? "best" : q === "inaccuracy" ? "inaccuracy" : q === "mistake" ? "inaccuracy" : q === "blunder" ? "blunder" : null);
