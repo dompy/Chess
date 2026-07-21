@@ -10,3 +10,14 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Game data and generated outputs
+*.pgn
+*_brilliant.csv
+*_brilliant.html
+games_brilliant.csv
+games_brilliant.html
+report.csv
+report.html
+results.csv
+brilliant_report.html
