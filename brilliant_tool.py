@@ -495,7 +495,7 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
 <body>
   <div class="app">
     <div class="top">
-      <select id="game-select"></select>
+      <select id="game-select" aria-label="Select game"></select>
       <span id="game-meta"></span>
     </div>
 
@@ -517,14 +517,14 @@ def generate_html_report(rows: List[GameRow], output_path: str, player: str = ""
 
     <div class="controls">
       <div class="btn-row">
-        <button id="btn-start">⏮</button>
-        <button id="btn-prev">◀</button>
-        <button id="btn-next">▶</button>
-        <button id="btn-end">⏭</button>
-        <button id="btn-flip">↺</button>
-        <button id="btn-theme">Theme</button>
+        <button id="btn-start" aria-label="First position">⏮</button>
+        <button id="btn-prev" aria-label="Previous move">◀</button>
+        <button id="btn-next" aria-label="Next move">▶</button>
+        <button id="btn-end" aria-label="Last position">⏭</button>
+        <button id="btn-flip" aria-label="Flip board">↺</button>
+        <button id="btn-theme" aria-label="Change board theme">Theme</button>
       </div>
-      <input id="timeline" type="range" min="0" max="0" value="0" />
+      <input id="timeline" aria-label="Move position" type="range" min="0" max="0" value="0" />
     </div>
 
     <div class="moves-strip" id="moves-strip"></div>
